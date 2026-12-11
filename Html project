@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IPL Player Performance Analytics Dashboard (2020–2024)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-2: #0f766e;
+    --danger: #dc2626;
+    --warn: #d97706;
+    --purple: #7c3aed;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  body.dark {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #273449;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent-2: #14b8a6;
+    --danger: #f87171;
+    --warn: #f59e0b;
+    --purple: #a78bfa;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    transition: background 0.2s, color 0.2s;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 16px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+  }
+  .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+  .brand p { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+  .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    padding: 7px 13px;
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn:hover { background: rgba(255,255,255,0.22); }
+  .btn-primary { background: #2563eb; border-color: #3b82f6; }
+  .btn-primary:hover { background: #1d4ed8; }
+
+  .controls-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .slicers { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .slicer { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .slicer select, .search-input {
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 500;
+    outline: none;
+  }
+  .slicer select:focus, .search-input:focus { border-color: var(--accent); }
+
+  .container { max-width: 1420px; margin: 0 auto; padding: 18px 24px 36px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 1150px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .kpi-card.c2 { border-top-color: var(--accent-2); }
+  .kpi-card.c3 { border-top-color: var(--danger); }
+  .kpi-card.c4 { border-top-color: var(--purple); }
+  .kpi-card.c5 { border-top-color: var(--warn); }
+  .kpi-card.c6 { border-top-color: #0284c7; }
+  .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 700; }
+  .kpi-val { font-size: 26px; font-weight: 800; margin: 4px 0 2px; color: var(--text); }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1.2fr 1.2fr 0.9fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 980px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--muted); }
+
+  .bar-row { display: grid; grid-template-columns: 155px 1fr 105px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12.5px; }
+  .bar-label { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { height: 18px; background: var(--surface-2); border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.35s ease; }
+  .bar-val { font-weight: 700; text-align: right; font-size: 12px; color: var(--text); }
+
+  .table-wrap { overflow-x: auto; max-height: 430px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  thead { position: sticky; top: 0; background: var(--surface-2); z-index: 2; }
+  th {
+    padding: 10px 10px;
+    text-align: left;
+    font-weight: 700;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  th:hover { color: var(--accent); }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody tr:hover { background: var(--surface-2); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(37, 99, 235, 0.12);
+    color: var(--accent);
+  }
+
+  .svg-box { width: 100%; overflow: visible; }
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: #0f172a;
+    color: #fff;
+    padding: 8px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    opacity: 0;
+    transition: opacity 0.12s;
+    z-index: 100;
+    max-width: 240px;
+  }
+  .cmp-selectors { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .cmp-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 720px) { .cmp-card-grid { grid-template-columns: 1fr; } }
+  .cmp-row { display: grid; grid-template-columns: 75px 1fr 120px 1fr 75px; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .cmp-metric { text-align: center; font-weight: 700; color: var(--muted); font-size: 12px; text-transform: uppercase; }
+  .cmp-track-l { height: 14px; background: var(--surface-2); border-radius: 4px; display: flex; justify-content: flex-end; overflow: hidden; }
+  .cmp-track-r { height: 14px; background: var(--surface-2); border-radius: 4px; display: flex; justify-content: flex-start; overflow: hidden; }
+  .footer-note { text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 22px; }
+  @media print {
+    .top-actions, .controls-bar { display: none !important; }
+    .page { display: block !important; page-break-after: always; }
+    body { background: #fff; color: #000; }
+  }
+</style>
+</head>
+<body>
+<div class="tooltip" id="tooltip"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>IPL PLAYER PERFORMANCE ANALYTICS DASHBOARD</h1>
+    <p>Star-Schema Business Intelligence Report (IPL 2020–2024) • 51 Matches • 8 Teams • 92 Players • 11,292 Deliveries</p>
+  </div>
+  <div class="top-actions">
+    <button class="btn" id="themeBtn">Dark Mode</button>
+    <button class="btn" id="resetBtn">Reset Filters</button>
+    <button class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+  </div>
+</header>
+
+<div class="controls-bar">
+  <div class="tabs">
+    <button class="tab active" data-page="overview">IPL Overview</button>
+    <button class="tab" data-page="batting">Batting Analytics</button>
+    <button class="tab" data-page="bowling">Bowling Analytics</button>
+    <button class="tab" data-page="compare">Player Comparison</button>
+  </div>
+  <div class="slicers">
+    <label class="slicer">Season:
+      <select id="fSeason"><option value="ALL">All Seasons (2020–2024)</option></select>
+    </label>
+    <label class="slicer">Team:
+      <select id="fTeam"><option value="ALL">All Teams</option></select>
+    </label>
+    <label class="slicer">Venue:
+      <select id="fVenue"><option value="ALL">All Venues</option></select>
+    </label>
+  </div>
+</div>
+
+<main class="container">
+  <!-- PAGE 1: OVERVIEW -->
+  <section class="page active" id="page-overview">
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Top 10 Run Scorers</div>
+            <div class="card-sub">Total Runs with Strike Rate (filtered dynamically)</div>
+          </div>
+        </div>
+        <div id="topBattersChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Season-wise Runs &amp; Wickets Trend</div>
+            <div class="card-sub">Blue bars = Total Runs • Red line = Wickets</div>
+          </div>
+        </div>
+        <div id="seasonTrendChart"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Team Win Percentage &amp; Runs</div>
+            <div class="card-sub">Match win ratio across selected seasons/venues</div>
+          </div>
+        </div>
+        <div id="teamChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Match Phase Scoring Breakdown</div>
+            <div class="card-sub">Powerplay (1–6), Middle Overs (7–15), Death Overs (16–20)</div>
+          </div>
+        </div>
+        <div id="phaseChart"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Player Batting Performance Table</div>
+          <div class="card-sub">Click column headers to sort • Live search by player or team</div>
+        </div>
+        <input type="text" class="search-input" id="batSearch" placeholder="Search player or team..." />
+      </div>
+      <div class="table-wrap">
+        <table id="batTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th data-sort="name">Player</th>
+              <th data-sort="team">Team</th>
+              <th class="num" data-sort="mat">Mat</th>
+              <th class="num" data-sort="runs">Runs</th>
+              <th class="num" data-sort="balls">Balls</th>
+              <th class="num" data-sort="avg">Avg</th>
+              <th class="num" data-sort="sr">SR</th>
+              <th class="num" data-sort="fours">4s</th>
+              <th class="num" data-sort="sixes">6s</th>
+              <th class="num" data-sort="hs">HS</th>
+              <th class="num" data-sort="f50">50s</th>
+              <th class="num" data-sort="f100">100s</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: BATTING ANALYTICS -->
+  <section class="page" id="page-batting">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Runs vs Strike Rate (Batting Impact Matrix)</div>
+            <div class="card-sub">Hover over bubbles for player stats • Bubble size = Sixes</div>
+          </div>
+        </div>
+        <div id="scatterChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Top 10 Boundary Hitters (4s vs 6s)</div>
+            <div class="card-sub">Blue = Fours • Amber = Sixes</div>
+          </div>
+        </div>
+        <div id="boundaryChart"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">50s &amp; 100s Milestone Leaders</div>
+          <div class="card-sub">Players with highest half-centuries and centuries in current filter</div>
+        </div>
+      </div>
+      <div id="milestoneChart"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: BOWLING ANALYTICS -->
+  <section class="page" id="page-bowling">
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Top 10 Wicket Takers</div>
+            <div class="card-sub">Bowler-credited wickets &amp; economy</div>
+          </div>
+        </div>
+        <div id="topBowlersChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Most Economical Bowlers</div>
+            <div class="card-sub">Lowest Economy Rate (min 12 legal balls)</div>
+          </div>
+        </div>
+        <div id="econBowlersChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Dismissal Breakdown</div>
+            <div class="card-sub">Distribution by wicket type</div>
+          </div>
+        </div>
+        <div id="dismissalChart"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Bowler Performance Leaderboard</div>
+          <div class="card-sub">Searchable &amp; sortable bowling metrics</div>
+        </div>
+        <input type="text" class="search-input" id="bowlSearch" placeholder="Search bowler or team..." />
+      </div>
+      <div class="table-wrap">
+        <table id="bowlTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th data-bsort="name">Bowler</th>
+              <th data-bsort="team">Team</th>
+              <th class="num" data-bsort="mat">Mat</th>
+              <th class="num" data-bsort="overs">Overs</th>
+              <th class="num" data-bsort="runs">Runs</th>
+              <th class="num" data-bsort="wkts">Wkts</th>
+              <th class="num" data-bsort="econ">Econ</th>
+              <th class="num" data-bsort="avg">Avg</th>
+              <th class="num" data-bsort="dots">Dots</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 4: PLAYER COMPARISON -->
+  <section class="page" id="page-compare">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Head-to-Head Player Comparison</div>
+          <div class="card-sub">Select any two players to compare overall impact and season-by-season trajectory</div>
+        </div>
+      </div>
+      <div class="cmp-selectors">
+        <label class="slicer">Player A (Blue):
+          <select id="cmpA"></select>
+        </label>
+        <label class="slicer">Player B (Teal):
+          <select id="cmpB"></select>
+        </label>
+      </div>
+      <div id="cmpBars"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Season-by-Season Run Progression (2020–2024)</div>
+          <div class="card-sub">Direct trajectory comparison across IPL seasons</div>
+        </div>
+      </div>
+      <div id="cmpSeasonChart"></div>
+    </div>
+  </section>
+
+  <div class="footer-note">
+    IPL Player Performance Analytics • Star Schema (fact_deliveries, dim_match, dim_player, dim_team, dim_season, dim_venue) • Built for Live Demo &amp; Submission
+  </div>
+</main>
+
+<script>
+const DATA = {"seasons":[{"season_id":2020,"season_name":"IPL 2020","total_matches":10},{"season_id":2021,"season_name":"IPL 2021","total_matches":10},{"season_id":2022,"season_name":"IPL 2022","total_matches":10},{"season_id":2023,"season_name":"IPL 2023","total_matches":10},{"season_id":2024,"season_name":"IPL 2024","total_matches":11}],"teams":[{"team_id":1,"team_name":"Chennai Super Kings","team_short_name":"CSK"},{"team_id":2,"team_name":"Delhi Capitals","team_short_name":"DC"},{"team_id":3,"team_name":"Kolkata Knight Riders","team_short_name":"KKR"},{"team_id":4,"team_name":"Mumbai Indians","team_short_name":"MI"},{"team_id":5,"team_name":"Punjab Kings","team_short_name":"PBKS"},{"team_id":6,"team_name":"Rajasthan Royals","team_short_name":"RR"},{"team_id":7,"team_name":"Royal Challengers Bengaluru","team_short_name":"RCB"},{"team_id":8,"team_name":"Sunrisers Hyderabad","team_short_name":"SRH"}],"venues":[{"venue_id":1,"venue_name":"Arun Jaitley Stadium","city":"Delhi"},{"venue_id":2,"venue_name":"Eden Gardens","city":"Kolkata"},{"venue_id":3,"venue_name":"M. A. Chidambaram Stadium","city":"Chennai"},{"venue_id":4,"venue_name":"M. Chinnaswamy Stadium","city":"Bengaluru"},{"venue_id":5,"venue_name":"Rajiv Gandhi International Stadium","city":"Hyderabad"},{"venue_id":6,"venue_name":"Sawai Mansingh Stadium","city":"Jaipur"},{"venue_id":7,"venue_name":"Wankhede Stadium","city":"Mumbai"}],"players":[{"player_id":1,"player_name":"A Madhwal","primary_team_id":4},{"player_id":2,"player_name":"A Nortje","primary_team_id":2},{"player_id":3,"player_name":"A Unbeaten","primary_team_id":4},{"player_id":4,"player_name":"AD Russell","primary_team_id":3},{"player_id":5,"player_name":"AK Markram","primary_team_id":8},{"player_id":6,"player_name":"AM Rahane","primary_team_id":1},{"player_id":7,"player_name":"AR Patel","primary_team_id":2},{"player_id":8,"player_name":"Abdul Samad","primary_team_id":8},{"player_id":9,"player_name":"Abhishek Sharma","primary_team_id":8},{"player_id":10,"player_name":"Abishek Porel","primary_team_id":2},{"player_id":11,"player_name":"Arshdeep Singh","primary_team_id":5},{"player_id":12,"player_name":"Ashutosh Sharma","primary_team_id":5},{"player_id":13,"player_name":"Avesh Khan","primary_team_id":6},{"player_id":14,"player_name":"B DiamondDuck","primary_team_id":4},{"player_id":15,"player_name":"B Kumar","primary_team_id":8},{"player_id":16,"player_name":"C Green","primary_team_id":7},{"player_id":17,"player_name":"C TiedAlpha","primary_team_id":1},{"player_id":18,"player_name":"CV Varun","primary_team_id":3},{"player_id":19,"player_name":"D TiedBeta","primary_team_id":1},{"player_id":20,"player_name":"DA Warner","primary_team_id":2},{"player_id":21,"player_name":"DC Jurel","primary_team_id":6},{"player_id":22,"player_name":"DJ Mitchell","primary_team_id":1},{"player_id":23,"player_name":"DL Chahar","primary_team_id":1},{"player_id":24,"player_name":"DP Conway","primary_team_id":1},{"player_id":25,"player_name":"F du Plessis","primary_team_id":7},{"player_id":26,"player_name":"G Coetzee","primary_team_id":4},{"player_id":27,"player_name":"GJ Maxwell","primary_team_id":7},{"player_id":28,"player_name":"H Klaasen","primary_team_id":8},{"player_id":29,"player_name":"HH Pandya","primary_team_id":4},{"player_id":30,"player_name":"Harshit Rana","primary_team_id":3},{"player_id":31,"player_name":"I Sharma","primary_team_id":2},{"player_id":32,"player_name":"Ishan Kishan","primary_team_id":4},{"player_id":33,"player_name":"J Fraser-McGurk","primary_team_id":2},{"player_id":34,"player_name":"JC Buttler","primary_team_id":6},{"player_id":35,"player_name":"JD Unadkat","primary_team_id":8},{"player_id":36,"player_name":"JJ Bumrah","primary_team_id":4},{"player_id":37,"player_name":"JM Bairstow","primary_team_id":5},{"player_id":38,"player_name":"JM Sharma","primary_team_id":5},{"player_id":39,"player_name":"K Rabada","primary_team_id":5},{"player_id":40,"player_name":"KD Karthik","primary_team_id":7},{"player_id":41,"player_name":"KK Ahmed","primary_team_id":2},{"player_id":42,"player_name":"KV Sharma","primary_team_id":7},{"player_id":43,"player_name":"Kuldeep Yadav","primary_team_id":2},{"player_id":44,"player_name":"LH Ferguson","primary_team_id":7},{"player_id":45,"player_name":"LS Livingstone","primary_team_id":5},{"player_id":46,"player_name":"M Pathirana","primary_team_id":1},{"player_id":47,"player_name":"MA Starc","primary_team_id":3},{"player_id":48,"player_name":"MK Lomror","primary_team_id":7},{"player_id":49,"player_name":"MS Dhoni","primary_team_id":1},{"player_id":50,"player_name":"Mohammed Siraj","primary_team_id":7},{"player_id":51,"player_name":"N Rana","primary_team_id":3},{"player_id":52,"player_name":"N Wadhera","primary_team_id":4},{"player_id":53,"player_name":"Nithish Kumar Reddy","primary_team_id":8},{"player_id":54,"player_name":"P Simran Singh","primary_team_id":5},{"player_id":55,"player_name":"PD Salt","primary_team_id":3},{"player_id":56,"player_name":"PJ Cummins","primary_team_id":8},{"player_id":57,"player_name":"PP Chawla","primary_team_id":4},{"player_id":58,"player_name":"PP Shaw","primary_team_id":2},{"player_id":59,"player_name":"R Ashwin","primary_team_id":6},{"player_id":60,"player_name":"R Parag","primary_team_id":6},{"player_id":61,"player_name":"RA Jadeja","primary_team_id":1},{"player_id":62,"player_name":"RD Chahar","primary_team_id":5},{"player_id":63,"player_name":"RD Gaikwad","primary_team_id":1},{"player_id":64,"player_name":"RG Sharma","primary_team_id":4},{"player_id":65,"player_name":"RK Singh","primary_team_id":3},{"player_id":66,"player_name":"RM Patidar","primary_team_id":7},{"player_id":67,"player_name":"RR Pant","primary_team_id":2},{"player_id":68,"player_name":"Ramandeep Singh","primary_team_id":3},{"player_id":69,"player_name":"S Dhawan","primary_team_id":5},{"player_id":70,"player_name":"S Dube","primary_team_id":1},{"player_id":71,"player_name":"SA Yadav","primary_team_id":4},{"player_id":72,"player_name":"SM Curran","primary_team_id":5},{"player_id":73,"player_name":"SN Thakur","primary_team_id":1},{"player_id":74,"player_name":"SO Hetmyer","primary_team_id":6},{"player_id":75,"player_name":"SP Narine","primary_team_id":3},{"player_id":76,"player_name":"SS Iyer","primary_team_id":3},{"player_id":77,"player_name":"SV Samson","primary_team_id":6},{"player_id":78,"player_name":"Sandeep Sharma","primary_team_id":6},{"player_id":79,"player_name":"Shahbaz Ahmed","primary_team_id":8},{"player_id":80,"player_name":"Shashank Singh","primary_team_id":5},{"player_id":81,"player_name":"T Natarajan","primary_team_id":8},{"player_id":82,"player_name":"T Stubbs","primary_team_id":2},{"player_id":83,"player_name":"TA Boult","primary_team_id":6},{"player_id":84,"player_name":"TH David","primary_team_id":4},{"player_id":85,"player_name":"TM Head","primary_team_id":8},{"player_id":86,"player_name":"TU Deshpande","primary_team_id":1},{"player_id":87,"player_name":"Tilak Varma","primary_team_id":4},{"player_id":88,"player_name":"V Kohli","primary_team_id":7},{"player_id":89,"player_name":"VR Iyer","primary_team_id":3},{"player_id":90,"player_name":"YBK Jaiswal","primary_team_id":6},{"player_id":91,"player_name":"YS Chahal","primary_team_id":6},{"player_id":92,"player_name":"Yash Dayal","primary_team_id":7}],"matches":[[100001,2020,3,1,2,2],[100002,2020,4,7,2,7],[100003,2020,3,1,7,7],[100004,2020,3,1,8,8],[100005,2020,2,3,6,3],[100006,2020,6,6,5,6],[100007,2020,7,4,8,8],[100008,2020,1,2,6,2],[100009,2020,3,1,6,6],[100010,2020,1,2,8,8],[100011,2021,5,8,6,8],[100012,2021,4,7,2,2],[100013,2021,2,3,8,8],[100014,2021,7,4,8,4],[100015,2021,7,4,6,6],[100016,2021,1,2,5,2],[100017,2021,2,3,5,5],[100018,2021,3,1,8,8],[100019,2021,6,6,5,6],[100020,2021,3,1,6,1],[100021,2022,7,4,7,4],[100022,2022,7,4,8,8],[100023,2022,2,3,6,6],[100024,2022,3,1,8,1],[100025,2022,7,4,1,1],[100026,2022,7,4,3,4],[100027,2022,4,7,6,7],[100028,2022,3,1,3,3],[100029,2022,3,1,2,2],[100030,2022,4,7,3,3],[100031,2023,3,1,6,6],[100032,2023,7,4,6,4],[100033,2023,5,8,5,8],[100034,2023,7,4,5,4],[100035,2023,3,1,5,1],[100036,2023,7,4,2,4],[100037,2023,4,7,2,2],[100038,2023,4,7,6,6],[100039,2023,1,2,6,6],[100040,2023,4,7,3,3],[100041,2024,2,3,8,8],[100042,2024,3,1,6,6],[100043,2024,4,7,6,6],[100044,2024,1,2,8,2],[100045,2024,4,7,2,2],[100046,2024,7,4,6,6],[100047,2024,2,3,6,6],[100048,2024,2,3,5,5],[100049,2024,3,1,5,1],[100050,2024,5,8,6,6],[100051,2024,7,4,1,4]],"bat":[[100001,2020,3,1,6,10,6,1,0,1],[100001,2020,3,1,22,5,6,0,0,1],[100001,2020,3,1,23,6,5,1,0,1],[100001,2020,3,1,24,12,14,1,0,1],[100001,2020,3,1,46,16,7,1,2,1],[100001,2020,3,1,49,0,1,0,0,1],[100001,2020,3,1,61,53,26,4,4,0],[100001,2020,3,1,63,4,3,1,0,1],[100001,2020,3,1,70,26,12,1,3,1],[100001,2020,3,1,73,3,4,0,0,1],[100001,2020,3,1,86,1,2,0,0,1],[100001,2020,3,2,7,18,11,1,1,0],[100001,2020,3,2,20,46,19,4,4,1],[100001,2020,3,2,33,2,4,0,0,1],[100001,2020,3,2,58,64,33,6,4,0],[100001,2020,3,2,67,2,3,0,0,1],[100001,2020,3,2,82,8,6,1,0,1],[100002,2020,4,2,7,47,27,2,4,0],[100002,2020,4,2,10,15,10,1,1,0],[100002,2020,4,2,20,1,2,0,0,1],[100002,2020,4,2,33,81,43,10,3,1],[100002,2020,4,2,58,13,5,1,1,1],[100002,2020,4,2,67,44,25,4,2,1],[100002,2020,4,2,82,14,10,1,1,1],[100002,2020,4,7,16,13,12,1,0,0],[100002,2020,4,7,25,3,3,0,0,1],[100002,2020,4,7,27,9,7,2,0,1],[100002,2020,4,7,66,76,45,5,5,1],[100002,2020,4,7,88,119,51,4,11,0],[100003,2020,3,1,6,65,36,5,5,1],[100003,2020,3,1,22,28,27,2,2,1],[100003,2020,3,1,24,16,9,0,2,1],[100003,2020,3,1,49,12,6,2,0,0],[100003,2020,3,1,61,22,13,3,1,0],[100003,2020,3,1,63,21,14,1,1,1],[100003,2020,3,1,70,32,15,5,1,1],[100003,2020,3,7,25,46,17,5,3,1],[100003,2020,3,7,27,10,5,1,1,1],[100003,2020,3,7,66,67,43,4,4,0],[100003,2020,3,7,88,133,55,10,11,1],[100004,2020,3,1,6,4,5,0,0,1],[100004,2020,3,1,22,67,48,5,2,1],[100004,2020,3,1,24,0,2,0,0,1],[100004,2020,3,1,49,26,7,1,3,0],[100004,2020,3,1,61,58,38,3,4,0],[100004,2020,3,1,63,13,8,0,1,1],[100004,2020,3,1,70,25,13,3,1,1],[100004,2020,3,8,5,8,5,0,1,1],[100004,2020,3,8,9,91,42,6,7,0],[100004,2020,3,8,28,71,31,5,6,0],[100004,2020,3,8,85,20,6,2,2,1],[100005,2020,2,3,51,0,1,0,0,1],[100005,2020,2,3,55,92,46,6,7,0],[100005,2020,2,3,65,44,17,3,4,0],[100005,2020,2,3,75,38,20,3,3,1],[100005,2020,2,3,76,0,1,0,0,1],[100005,2020,2,3,89,6,8,1,0,1],[100005,2020,2,6,13,11,8,1,0,1],[100005,2020,2,6,21,11,9,0,1,1],[100005,2020,2,6,34,4,2,1,0,1],[100005,2020,2,6,59,0,1,0,0,1],[100005,2020,2,6,60,25,15,2,1,1],[100005,2020,2,6,74,13,12,1,0,1],[100005,2020,2,6,77,97,41,6,10,1],[100005,2020,2,6,78,1,2,0,0,0],[100005,2020,2,6,83,2,4,0,0,1],[100005,2020,2,6,90,16,6,0,2,1],[100005,2020,2,6,91,3,6,0,0,1],[100006,2020,6,5,11,1,3,0,0,1],[100006,2020,6,5,12,6,2,0,1,1],[100006,2020,6,5,37,14,12,0,1,1],[100006,2020,6,5,38,39,20,3,3,1],[100006,2020,6,5,39,13,8,2,0,1],[100006,2020,6,5,45,19,11,2,1,1],[100006,2020,6,5,54,18,11,2,0,1],[100006,2020,6,5,62,0,1,0,0,0],[100006,2020,6,5,69,7,3,0,1,1],[100006,2020,6,5,72,2,2,0,0,1],[100006,2020,6,5,80,21,13,1,2,1],[100006,2020,6,6,34,88,37,8,6,0],[100006,2020,6,6,77,55,32,6,3,0],[100006,2020,6,6,90,6,2,0,1,1],[100007,2020,7,4,29,56,25,3,5,0],[100007,2020,7,4,32,55,40,5,2,1],[100007,2020,7,4,64,28,18,2,2,1],[100007,2020,7,4,71,21,14,2,1,1],[100007,2020,7,4,87,39,25,1,4,0],[100007,2020,7,8,5,14,5,0,2,1],[100007,2020,7,8,8,16,7,1,1,0],[100007,2020,7,8,9,0,1,0,0,1],[100007,2020,7,8,28,66,33,7,3,1],[100007,2020,7,8,53,7,3,0,1,1],[100007,2020,7,8,56,26,11,2,2,0],[100007,2020,7,8,79,0,1,0,0,1],[100007,2020,7,8,85,84,41,5,6,1],[100008,2020,1,2,20,61,33,5,3,1],[100008,2020,1,2,33,6,4,0,1,1],[100008,2020,1,2,58,92,52,9,5,0],[100008,2020,1,2,67,3,4,0,0,1],[100008,2020,1,2,82,29,14,3,2,0],[100008,2020,1,6,34,1,2,0,0,1],[100008,2020,1,6,60,104,62,7,7,0],[100008,2020,1,6,77,2,2,0,0,1],[100008,2020,1,6,90,88,54,6,6,0],[100009,2020,3,1,6,10,10,1,0,1],[100009,2020,3,1,22,3,4,0,0,1],[100009,2020,3,1,23,18,10,0,2,1],[100009,2020,3,1,24,12,7,1,1,1],[100009,2020,3,1,46,9,13,0,0,0],[100009,2020,3,1,49,13,9,2,0,1],[100009,2020,3,1,61,17,9,1,1,1],[100009,2020,3,1,63,10,9,0,1,1],[100009,2020,3,1,70,8,7,0,1,1],[100009,2020,3,1,73,5,5,0,0,1],[100009,2020,3,1,86,19,17,3,0,1],[100009,2020,3,6,34,58,26,4,4,0],[100009,2020,3,6,60,12,9,2,0,1],[100009,2020,3,6,74,55,26,5,4,0],[100009,2020,3,6,77,4,3,1,0,1],[100009,2020,3,6,90,6,3,1,0,1],[100010,2020,1,2,2,2,7,0,0,1],[100010,2020,1,2,7,11,9,1,0,1],[100010,2020,1,2,10,7,5,0,1,1],[100010,2020,1,2,20,0,2,0,0,1],[100010,2020,1,2,31,2,5,0,0,1],[100010,2020,1,2,33,4,3,1,0,1],[100010,2020,1,2,41,0,1,0,0,1],[100010,2020,1,2,43,13,14,2,0,1],[100010,2020,1,2,58,8,7,0,1,1],[100010,2020,1,2,67,75,36,6,6,0],[100010,2020,1,2,82,7,3,0,1,1],[100010,2020,1,8,5,0,2,0,0,1],[100010,2020,1,8,8,31,26,4,0,0],[100010,2020,1,8,9,54,37,2,3,0],[100010,2020,1,8,28,1,3,0,0,1],[100010,2020,1,8,53,8,6,2,0,1],[100010,2020,1,8,85,43,21,6,2,1],[100011,2021,5,6,13,16,9,2,1,0],[100011,2021,5,6,21,1,2,0,0,1],[100011,2021,5,6,34,45,20,4,3,1],[100011,2021,5,6,59,36,22,2,3,1],[100011,2021,5,6,60,7,6,1,0,1],[100011,2021,5,6,74,28,11,3,2,1],[100011,2021,5,6,77,24,16,4,0,1],[100011,2021,5,6,78,0,2,0,0,1],[100011,2021,5,6,83,20,17,2,1,1],[100011,2021,5,6,90,4,2,1,0,1],[100011,2021,5,6,91,2,3,0,0,1],[100011,2021,5,8,5,15,17,0,1,1],[100011,2021,5,8,8,16,9,3,0,1],[100011,2021,5,8,9,0,1,0,0,1],[100011,2021,5,8,28,30,12,2,2,1],[100011,2021,5,8,53,5,7,0,0,1],[100011,2021,5,8,56,1,4,0,0,0],[100011,2021,5,8,79,12,15,0,1,1],[100011,2021,5,8,85,112,52,11,6,0],[100012,2021,4,2,2,13,6,1,1,0],[100012,2021,4,2,7,27,16,2,2,1],[100012,2021,4,2,10,13,9,1,0,1],[100012,2021,4,2,20,31,14,2,3,1],[100012,2021,4,2,33,34,18,3,2,1],[100012,2021,4,2,43,6,2,0,1,0],[100012,2021,4,2,58,27,18,2,1,1],[100012,2021,4,2,67,10,9,0,1,1],[100012,2021,4,2,82,9,10,0,1,1],[100012,2021,4,7,16,52,26,4,3,0],[100012,2021,4,7,25,11,5,1,1,1],[100012,2021,4,7,27,5,5,1,0,1],[100012,2021,4,7,40,10,3,1,1,1],[100012,2021,4,7,42,16,6,2,1,1],[100012,2021,4,7,44,4,3,1,0,1],[100012,2021,4,7,48,1,2,0,0,1],[100012,2021,4,7,50,0,1,0,0,1],[100012,2021,4,7,66,12,12,2,0,1],[100012,2021,4,7,88,49,26,8,1,1],[100012,2021,4,7,92,1,7,0,0,1],[100013,2021,2,3,4,0,1,0,0,1],[100013,2021,2,3,18,4,3,1,0,1],[100013,2021,2,3,30,5,4,1,0,1],[100013,2021,2,3,47,0,2,0,0,1],[100013,2021,2,3,51,14,6,0,2,1],[100013,2021,2,3,55,27,15,4,1,1],[100013,2021,2,3,65,17,12,3,0,0],[100013,2021,2,3,68,6,3,0,1,1],[100013,2021,2,3,75,15,16,1,0,1],[100013,2021,2,3,76,21,10,0,3,1],[100013,2021,2,3,89,4,8,0,0,1],[100013,2021,2,8,5,50,27,8,1,1],[100013,2021,2,8,8,6,4,1,0,1],[100013,2021,2,8,9,6,3,0,1,1],[100013,2021,2,8,15,19,15,3,0,1],[100013,2021,2,8,28,17,11,2,1,1],[100013,2021,2,8,35,6,3,0,1,1],[100013,2021,2,8,53,57,22,3,6,1],[100013,2021,2,8,56,8,6,1,0,1],[100013,2021,2,8,79,0,2,0,0,1],[100013,2021,2,8,81,1,3,0,0,0],[100013,2021,2,8,85,60,23,5,5,1],[100014,2021,7,4,29,2,2,0,0,0],[100014,2021,7,4,32,78,49,4,6,1],[100014,2021,7,4,64,92,36,8,7,1],[100014,2021,7,4,71,33,17,2,2,1],[100014,2021,7,4,87,24,7,1,3,0],[100014,2021,7,8,5,5,5,0,0,1],[100014,2021,7,8,9,84,57,5,6,0],[100014,2021,7,8,28,79,32,6,6,0],[100014,2021,7,8,85,56,27,8,2,1],[100015,2021,7,4,29,17,11,2,0,1],[100015,2021,7,4,32,14,10,1,1,1],[100015,2021,7,4,36,7,5,1,0,0],[100015,2021,7,4,52,35,16,3,3,0],[100015,2021,7,4,57,2,7,0,0,1],[100015,2021,7,4,64,59,32,6,3,1],[100015,2021,7,4,71,44,22,3,4,1],[100015,2021,7,4,84,27,17,3,1,1],[100015,2021,7,4,87,0,1,0,0,1],[100015,2021,7,6,21,4,1,1,0,0],[100015,2021,7,6,34,0,2,0,0,1],[100015,2021,7,6,59,6,3,0,1,0],[100015,2021,7,6,60,28,24,3,0,1],[100015,2021,7,6,74,39,24,3,3,1],[100015,2021,7,6,77,129,56,12,9,1],[100015,2021,7,6,90,5,3,1,0,1],[100016,2021,1,2,20,44,25,2,4,1],[100016,2021,1,2,33,6,5,1,0,0],[100016,2021,1,2,58,52,24,4,4,0],[100016,2021,1,5,11,23,10,2,2,0],[100016,2021,1,5,12,13,11,1,1,1],[100016,2021,1,5,37,0,1,0,0,1],[100016,2021,1,5,38,4,5,0,0,1],[100016,2021,1,5,39,6,3,0,1,1],[100016,2021,1,5,45,19,14,3,0,1],[100016,2021,1,5,54,4,4,0,0,1],[100016,2021,1,5,62,0,3,0,0,1],[100016,2021,1,5,69,15,11,2,0,1],[100016,2021,1,5,72,16,7,0,2,1],[100016,2021,1,5,80,1,4,0,0,1],[100017,2021,2,3,4,2,2,0,0,1],[100017,2021,2,3,18,17,9,2,1,1],[100017,2021,2,3,30,3,4,0,0,0],[100017,2021,2,3,47,1,3,0,0,1],[100017,2021,2,3,51,0,1,0,0,1],[100017,2021,2,3,55,7,3,0,1,1],[100017,2021,2,3,65,27,13,2,2,1],[100017,2021,2,3,68,6,4,0,1,1],[100017,2021,2,3,75,51,28,7,2,1],[100017,2021,2,3,76,8,3,2,0,1],[100017,2021,2,3,89,14,10,2,0,1],[100017,2021,2,5,11,26,13,2,2,0],[100017,2021,2,5,12,37,16,4,2,0],[100017,2021,2,5,37,28,21,2,2,1],[100017,2021,2,5,38,7,9,1,0,1],[100017,2021,2,5,39,1,2,0,0,1],[100017,2021,2,5,45,4,11,0,0,1],[100017,2021,2,5,54,11,9,0,1,1],[100017,2021,2,5,69,2,3,0,0,1],[100017,2021,2,5,72,30,20,2,2,1],[100017,2021,2,5,80,12,17,0,0,1],[100018,2021,3,1,6,33,15,2,3,1],[100018,2021,3,1,22,2,4,0,0,1],[100018,2021,3,1,24,13,10,1,1,1],[100018,2021,3,1,49,64,37,8,3,1],[100018,2021,3,1,61,81,39,9,3,0],[100018,2021,3,1,63,0,1,0,0,1],[100018,2021,3,1,70,23,10,0,3,1],[100018,2021,3,1,73,7,4,0,1,0],[100018,2021,3,8,5,59,30,4,4,1],[100018,2021,3,8,8,15,13,0,1,1],[100018,2021,3,8,9,7,5,1,0,1],[100018,2021,3,8,15,16,7,0,2,1],[100018,2021,3,8,28,40,12,3,4,1],[100018,2021,3,8,53,42,21,4,3,1],[100018,2021,3,8,56,12,6,1,1,0],[100018,2021,3,8,79,4,2,1,0,1],[100018,2021,3,8,81,5,4,1,0,0],[100018,2021,3,8,85,51,20,4,4,1],[100019,2021,6,5,11,0,3,0,0,1],[100019,2021,6,5,12,1,2,0,0,1],[100019,2021,6,5,37,2,4,0,0,1],[100019,2021,6,5,38,44,31,3,3,1],[100019,2021,6,5,45,0,1,0,0,1],[100019,2021,6,5,54,0,2,0,0,1],[100019,2021,6,5,62,0,1,0,0,1],[100019,2021,6,5,69,41,22,5,1,1],[100019,2021,6,5,72,8,6,0,1,1],[100019,2021,6,5,80,17,11,3,0,1],[100019,2021,6,6,13,0,2,0,0,1],[100019,2021,6,6,21,15,7,0,2,1],[100019,2021,6,6,34,7,6,1,0,1],[100019,2021,6,6,59,0,3,0,0,1],[100019,2021,6,6,60,2,3,0,0,1],[100019,2021,6,6,74,19,12,2,1,1],[100019,2021,6,6,77,8,6,1,0,1],[100019,2021,6,6,78,1,2,0,0,1],[100019,2021,6,6,83,15,11,1,1,1],[100019,2021,6,6,90,46,21,3,4,1],[100019,2021,6,6,91,7,4,0,1,0],[100020,2021,3,1,6,11,10,0,1,1],[100020,2021,3,1,24,1,2,0,0,1],[100020,2021,3,1,63,74,51,9,3,0],[100020,2021,3,1,70,61,29,5,4,0],[100020,2021,3,6,13,5,10,0,0,1],[100020,2021,3,6,21,6,6,1,0,1],[100020,2021,3,6,34,57,30,4,5,1],[100020,2021,3,6,59,1,3,0,0,1],[100020,2021,3,6,60,1,4,0,0,1],[100020,2021,3,6,74,0,2,0,0,1],[100020,2021,3,6,77,6,2,0,1,1],[100020,2021,3,6,78,1,5,0,0,0],[100020,2021,3,6,83,16,14,2,0,1],[100020,2021,3,6,90,50,21,4,4,1],[100020,2021,3,6,91,0,4,0,0,1],[100021,2022,7,4,29,10,11,0,0,1],[100021,2022,7,4,32,6,3,1,0,1],[100021,2022,7,4,52,1,3,0,0,1],[100021,2022,7,4,57,45,24,3,3,0],[100021,2022,7,4,64,14,7,0,2,1],[100021,2022,7,4,71,29,15,4,1,1],[100021,2022,7,4,84,36,25,2,2,0],[100021,2022,7,4,87,21,19,4,0,1],[100021,2022,7,7,16,16,11,1,1,1],[100021,2022,7,7,25,46,20,1,5,1],[100021,2022,7,7,27,5,3,1,0,1],[100021,2022,7,7,40,14,15,1,0,1],[100021,2022,7,7,42,1,3,0,0,1],[100021,2022,7,7,48,1,2,0,0,1],[100021,2022,7,7,50,22,14,2,1,1],[100021,2022,7,7,66,23,20,3,0,1],[100021,2022,7,7,88,14,12,1,0,1],[100021,2022,7,7,92,31,20,1,3,0],[100022,2022,7,4,29,12,15,1,0,0],[100022,2022,7,4,32,119,59,12,7,1],[100022,2022,7,4,64,59,33,6,3,1],[100022,2022,7,4,71,26,11,4,1,1],[100022,2022,7,4,84,1,1,0,0,0],[100022,2022,7,4,87,6,5,1,0,1],[100022,2022,7,8,5,42,22,6,1,1],[100022,2022,7,8,9,113,60,11,5,0],[100022,2022,7,8,28,59,22,7,4,1],[100022,2022,7,8,53,32,15,3,2,0],[100022,2022,7,8,85,1,3,0,0,1],[100023,2022,2,3,51,35,17,4,2,0],[100023,2022,2,3,55,93,59,6,5,0],[100023,2022,2,3,75,1,4,0,0,1],[100023,2022,2,3,76,32,20,3,2,1],[100023,2022,2,3,89,29,22,3,0,1],[100023,2022,2,6,13,9,5,1,0,1],[100023,2022,2,6,21,50,28,0,4,0],[100023,2022,2,6,34,45,14,2,5,1],[100023,2022,2,6,59,45,31,1,4,1],[100023,2022,2,6,60,7,6,0,0,1],[100023,2022,2,6,74,5,5,0,0,1],[100023,2022,2,6,77,1,5,0,0,1],[100023,2022,2,6,78,6,8,0,0,0],[100023,2022,2,6,83,5,3,1,0,1],[100023,2022,2,6,90,16,4,1,2,1],[100023,2022,2,6,91,2,6,0,0,1],[100024,2022,3,1,6,21,16,2,1,1],[100024,2022,3,1,22,20,14,3,0,1],[100024,2022,3,1,23,3,3,0,0,0],[100024,2022,3,1,24,25,16,1,2,1],[100024,2022,3,1,46,0,1,0,0,0],[100024,2022,3,1,49,21,10,3,1,1],[100024,2022,3,1,61,5,6,0,0,1],[100024,2022,3,1,63,21,10,2,2,1],[100024,2022,3,1,70,66,39,6,4,1],[100024,2022,3,1,73,14,6,3,0,1],[100024,2022,3,8,5,4,5,0,0,1],[100024,2022,3,8,8,10,8,0,1,1],[100024,2022,3,8,9,0,1,0,0,1],[100024,2022,3,8,15,57,29,3,5,0],[100024,2022,3,8,28,13,9,1,1,1],[100024,2022,3,8,35,2,4,0,0,1],[100024,2022,3,8,53,18,12,2,1,1],[100024,2022,3,8,56,0,1,0,0,1],[100024,2022,3,8,79,2,4,0,0,1],[100024,2022,3,8,81,14,13,0,0,1],[100024,2022,3,8,85,11,5,1,1,1],[100025,2022,7,1,6,33,14,2,2,1],[100025,2022,7,1,22,48,27,4,2,1],[100025,2022,7,1,23,1,2,0,0,1],[100025,2022,7,1,24,4,2,1,0,1],[100025,2022,7,1,46,9,3,0,1,0],[100025,2022,7,1,49,11,10,0,1,1],[100025,2022,7,1,61,57,33,3,5,0],[100025,2022,7,1,63,27,17,2,1,1],[100025,2022,7,1,70,9,6,0,1,1],[100025,2022,7,1,73,8,5,0,1,1],[100025,2022,7,4,1,9,3,2,0,0],[100025,2022,7,4,26,0,2,0,0,1],[100025,2022,7,4,29,10,7,0,1,1],[100025,2022,7,4,32,38,20,6,1,1],[100025,2022,7,4,36,21,8,2,1,0],[100025,2022,7,4,52,3,5,0,0,1],[100025,2022,7,4,57,8,18,1,0,1],[100025,2022,7,4,64,13,10,0,1,1],[100025,2022,7,4,71,4,2,1,0,1],[100025,2022,7,4,84,77,35,6,6,1],[100025,2022,7,4,87,24,10,0,3,1],[100026,2022,7,3,4,18,10,0,2,0],[100026,2022,7,3,51,0,1,0,0,1],[100026,2022,7,3,55,54,30,2,4,1],[100026,2022,7,3,65,24,18,1,2,0],[100026,2022,7,3,75,0,3,0,0,1],[100026,2022,7,3,76,37,25,2,3,1],[100026,2022,7,3,89,58,34,5,3,1],[100026,2022,7,4,29,12,9,1,1,1],[100026,2022,7,4,32,3,4,0,0,1],[100026,2022,7,4,64,109,60,12,6,1],[100026,2022,7,4,71,43,26,2,3,1],[100026,2022,7,4,84,15,7,0,2,0],[100026,2022,7,4,87,25,18,2,1,0],[100027,2022,4,6,21,73,35,7,4,1],[100027,2022,4,6,34,9,12,1,0,1],[100027,2022,4,6,59,41,27,5,1,0],[100027,2022,4,6,60,7,4,0,1,1],[100027,2022,4,6,74,8,13,0,0,1],[100027,2022,4,6,77,24,20,3,0,1],[100027,2022,4,6,83,2,8,0,0,0],[100027,2022,4,6,90,4,2,1,0,1],[100027,2022,4,7,16,66,37,7,3,0],[100027,2022,4,7,25,32,11,3,3,1],[100027,2022,4,7,27,30,22,1,2,1],[100027,2022,4,7,40,0,1,0,0,1],[100027,2022,4,7,42,19,15,2,0,1],[100027,2022,4,7,48,1,2,0,0,1],[100027,2022,4,7,50,1,6,0,0,0],[100027,2022,4,7,66,5,4,1,0,1],[100027,2022,4,7,88,39,22,2,3,1],[100028,2022,3,1,6,18,13,1,1,1],[100028,2022,3,1,22,24,20,3,0,0],[100028,2022,3,1,24,15,16,1,1,1],[100028,2022,3,1,63,69,39,7,5,1],[100028,2022,3,1,70,71,33,9,4,0],[100028,2022,3,3,4,35,23,1,3,0],[100028,2022,3,3,51,1,2,0,0,1],[100028,2022,3,3,55,8,7,1,0,1],[100028,2022,3,3,65,127,52,14,8,0],[100028,2022,3,3,75,7,10,1,0,1],[100028,2022,3,3,76,24,12,2,2,1],[100028,2022,3,3,89,21,17,2,1,1],[100029,2022,3,1,6,5,3,1,0,1],[100029,2022,3,1,22,17,15,0,1,1],[100029,2022,3,1,23,3,3,0,0,0],[100029,2022,3,1,24,24,13,2,1,1],[100029,2022,3,1,46,9,4,0,1,1],[100029,2022,3,1,49,7,8,1,0,1],[100029,2022,3,1,61,63,29,6,5,1],[100029,2022,3,1,63,45,23,5,3,1],[100029,2022,3,1,70,8,6,1,0,1],[100029,2022,3,1,73,8,7,1,0,1],[100029,2022,3,1,86,6,2,0,1,1],[100029,2022,3,2,7,38,23,5,2,0],[100029,2022,3,2,10,30,13,2,3,0],[100029,2022,3,2,20,18,6,3,1,1],[100029,2022,3,2,33,0,2,0,0,1],[100029,2022,3,2,58,1,3,0,0,1],[100029,2022,3,2,67,75,33,5,6,1],[100029,2022,3,2,82,45,24,2,4,1],[100030,2022,4,3,55,103,57,10,5,0],[100030,2022,4,3,75,6,4,0,1,1],[100030,2022,4,3,76,25,16,4,0,1],[100030,2022,4,3,89,71,46,6,4,0],[100030,2022,4,7,16,18,18,1,0,1],[100030,2022,4,7,25,0,1,0,0,1],[100030,2022,4,7,27,39,23,3,2,1],[100030,2022,4,7,40,48,37,4,2,0],[100030,2022,4,7,42,1,4,0,0,1],[100030,2022,4,7,48,7,12,1,0,1],[100030,2022,4,7,50,6,3,0,1,1],[100030,2022,4,7,66,0,2,0,0,1],[100030,2022,4,7,88,13,6,1,1,1],[100030,2022,4,7,92,23,14,1,2,0],[100031,2023,3,1,6,32,35,2,1,1],[100031,2023,3,1,22,16,8,4,0,1],[100031,2023,3,1,24,27,24,4,0,1],[100031,2023,3,1,61,4,1,1,0,0],[100031,2023,3,1,63,83,50,9,3,0],[100031,2023,3,1,70,8,3,2,0,1],[100031,2023,3,6,34,97,46,14,3,1],[100031,2023,3,6,60,56,30,4,4,0],[100031,2023,3,6,77,26,19,2,1,0],[100031,2023,3,6,90,61,27,5,4,1],[100032,2023,7,4,32,80,44,7,5,0],[100032,2023,7,4,64,27,12,2,2,1],[100032,2023,7,4,71,61,26,4,5,0],[100032,2023,7,6,13,0,1,0,0,1],[100032,2023,7,6,21,21,12,2,1,1],[100032,2023,7,6,34,8,7,1,0,1],[100032,2023,7,6,59,0,1,0,0,1],[100032,2023,7,6,60,2,3,0,0,1],[100032,2023,7,6,74,5,4,1,0,1],[100032,2023,7,6,77,49,20,5,3,1],[100032,2023,7,6,78,0,1,0,0,1],[100032,2023,7,6,83,5,3,1,0,1],[100032,2023,7,6,90,65,24,6,4,1],[100032,2023,7,6,91,6,6,1,0,0],[100033,2023,5,5,37,1,3,0,0,1],[100033,2023,5,5,38,0,1,0,0,0],[100033,2023,5,5,45,29,13,3,2,1],[100033,2023,5,5,54,105,56,12,5,0],[100033,2023,5,5,69,113,50,13,6,1],[100033,2023,5,8,5,7,8,0,0,1],[100033,2023,5,8,9,25,14,0,3,1],[100033,2023,5,8,28,31,13,3,2,1],[100033,2023,5,8,53,52,16,3,6,0],[100033,2023,5,8,85,140,57,16,9,0],[100034,2023,7,4,29,20,12,1,1,0],[100034,2023,7,4,32,6,5,0,0,1],[100034,2023,7,4,64,0,1,0,0,1],[100034,2023,7,4,71,110,41,4,12,0],[100034,2023,7,4,87,42,19,5,2,1],[100034,2023,7,5,37,3,4,0,0,1],[100034,2023,7,5,45,43,23,5,2,1],[100034,2023,7,5,54,43,39,3,1,1],[100034,2023,7,5,69,80,54,6,6,0],[100035,2023,3,1,6,23,9,2,2,1],[100035,2023,3,1,24,12,5,3,0,1],[100035,2023,3,1,63,97,61,11,4,0],[100035,2023,3,1,70,93,46,6,9,0],[100035,2023,3,5,11,0,2,0,0,1],[100035,2023,3,5,12,22,16,1,1,1],[100035,2023,3,5,37,16,7,3,0,1],[100035,2023,3,5,38,7,10,0,0,1],[100035,2023,3,5,39,16,9,3,0,0],[100035,2023,3,5,45,10,5,2,0,1],[100035,2023,3,5,54,20,9,3,1,1],[100035,2023,3,5,62,11,4,1,1,1],[100035,2023,3,5,69,24,11,2,2,1],[100035,2023,3,5,72,21,25,0,2,1],[100035,2023,3,5,80,21,12,0,3,1],[100036,2023,7,2,7,3,6,0,0,0],[100036,2023,7,2,20,95,42,11,5,1],[100036,2023,7,2,33,10,4,1,1,1],[100036,2023,7,2,58,91,48,8,6,1],[100036,2023,7,2,67,16,6,2,1,1],[100036,2023,7,2,82,34,15,4,2,0],[100036,2023,7,4,32,10,3,1,1,1],[100036,2023,7,4,64,25,14,5,0,1],[100036,2023,7,4,71,142,58,12,11,0],[100036,2023,7,4,87,72,42,7,4,0],[100037,2023,4,2,20,97,35,15,4,1],[100037,2023,4,2,33,0,4,0,0,1],[100037,2023,4,2,58,92,54,7,5,1],[100037,2023,4,2,67,43,25,3,2,0],[100037,2023,4,2,82,2,2,0,0,0],[100037,2023,4,7,16,47,26,5,2,0],[100037,2023,4,7,25,87,38,2,10,1],[100037,2023,4,7,27,24,19,0,2,1],[100037,2023,4,7,40,21,14,2,1,1],[100037,2023,4,7,42,6,3,0,1,1],[100037,2023,4,7,48,7,3,0,1,1],[100037,2023,4,7,50,16,14,2,0,0],[100037,2023,4,7,66,5,3,1,0,1],[100037,2023,4,7,88,6,2,0,1,1],[100038,2023,4,6,13,10,7,0,1,1],[100038,2023,4,6,21,1,2,0,0,1],[100038,2023,4,6,34,0,1,0,0,1],[100038,2023,4,6,59,38,28,4,1,0],[100038,2023,4,6,60,23,16,1,2,1],[100038,2023,4,6,74,2,2,0,0,1],[100038,2023,4,6,77,50,26,3,4,1],[100038,2023,4,6,78,14,6,0,2,0],[100038,2023,4,6,83,0,1,0,0,1],[100038,2023,4,6,90,10,11,0,1,1],[100038,2023,4,6,91,17,15,1,1,1],[100038,2023,4,7,16,87,49,9,5,0],[100038,2023,4,7,25,4,2,1,0,1],[100038,2023,4,7,27,4,8,0,0,1],[100038,2023,4,7,40,7,5,0,1,1],[100038,2023,4,7,42,0,3,0,0,1],[100038,2023,4,7,48,10,13,1,0,1],[100038,2023,4,7,50,5,6,1,0,1],[100038,2023,4,7,66,11,7,2,0,1],[100038,2023,4,7,88,31,25,3,1,1],[100038,2023,4,7,92,5,2,1,0,0],[100039,2023,1,2,2,7,5,1,0,0],[100039,2023,1,2,7,8,7,1,0,1],[100039,2023,1,2,10,15,13,0,1,0],[100039,2023,1,2,20,0,1,0,0,1],[100039,2023,1,2,33,89,50,8,5,1],[100039,2023,1,2,43,7,6,1,0,1],[100039,2023,1,2,58,25,16,0,3,1],[100039,2023,1,2,67,51,18,4,5,1],[100039,2023,1,2,82,17,5,1,2,1],[100039,2023,1,6,13,3,2,0,0,0],[100039,2023,1,6,21,0,1,0,0,1],[100039,2023,1,6,34,18,8,0,2,1],[100039,2023,1,6,59,9,7,2,0,1],[100039,2023,1,6,60,28,20,4,1,1],[100039,2023,1,6,74,6,4,0,1,1],[100039,2023,1,6,77,137,62,11,11,0],[100039,2023,1,6,83,14,10,1,1,1],[100039,2023,1,6,90,9,6,0,1,1],[100040,2023,4,3,51,8,8,0,0,0],[100040,2023,4,3,55,35,17,4,2,1],[100040,2023,4,3,65,17,7,0,2,0],[100040,2023,4,3,75,10,5,2,0,1],[100040,2023,4,3,76,14,8,1,1,1],[100040,2023,4,3,89,4,10,0,0,1],[100040,2023,4,7,16,7,7,1,0,1],[100040,2023,4,7,25,16,5,2,1,1],[100040,2023,4,7,27,3,3,0,0,1],[100040,2023,4,7,40,5,8,0,0,1],[100040,2023,4,7,42,2,4,0,0,1],[100040,2023,4,7,44,23,18,3,0,1],[100040,2023,4,7,48,15,7,2,1,1],[100040,2023,4,7,50,3,3,0,0,1],[100040,2023,4,7,66,9,6,1,0,1],[100040,2023,4,7,88,0,1,0,0,1],[100040,2023,4,7,92,7,9,0,0,0],[100041,2024,2,3,4,12,8,2,0,1],[100041,2024,2,3,51,19,11,2,1,1],[100041,2024,2,3,55,48,28,5,1,1],[100041,2024,2,3,65,37,21,4,2,0],[100041,2024,2,3,68,1,1,0,0,0],[100041,2024,2,3,75,55,40,2,4,1],[100041,2024,2,3,76,13,9,1,1,1],[100041,2024,2,3,89,12,3,0,2,1],[100041,2024,2,8,5,29,20,2,2,1],[100041,2024,2,8,9,135,69,11,11,0],[100041,2024,2,8,28,3,3,0,0,0],[100041,2024,2,8,85,83,32,14,2,1],[100042,2024,3,1,6,42,29,1,3,1],[100042,2024,3,1,22,9,7,1,0,1],[100042,2024,3,1,24,20,12,1,2,1],[100042,2024,3,1,49,45,18,5,3,0],[100042,2024,3,1,61,2,5,0,0,1],[100042,2024,3,1,63,29,16,4,1,1],[100042,2024,3,1,70,53,29,5,3,1],[100042,2024,3,1,73,7,5,1,0,0],[100042,2024,3,6,21,8,3,0,1,0],[100042,2024,3,6,34,56,29,6,3,1],[100042,2024,3,6,59,0,1,0,0,1],[100042,2024,3,6,60,58,30,6,4,1],[100042,2024,3,6,74,16,16,2,0,1],[100042,2024,3,6,77,49,22,3,4,1],[100042,2024,3,6,83,6,4,1,0,0],[100042,2024,3,6,90,30,14,3,2,1],[100043,2024,4,6,34,93,46,10,5,0],[100043,2024,4,6,60,42,30,3,2,1],[100043,2024,4,6,74,1,1,0,0,0],[100043,2024,4,6,77,54,24,3,5,1],[100043,2024,4,6,90,0,1,0,0,1],[100043,2024,4,7,16,0,3,0,0,1],[100043,2024,4,7,25,107,46,11,7,0],[100043,2024,4,7,27,7,9,1,0,1],[100043,2024,4,7,40,9,8,0,1,1],[100043,2024,4,7,42,2,4,0,0,1],[100043,2024,4,7,44,7,3,0,1,1],[100043,2024,4,7,48,0,1,0,0,1],[100043,2024,4,7,50,19,14,0,2,1],[100043,2024,4,7,66,9,4,2,0,1],[100043,2024,4,7,88,27,18,3,1,1],[100043,2024,4,7,92,4,6,0,0,1],[100044,2024,1,2,7,56,34,7,2,1],[100044,2024,1,2,10,0,2,0,0,1],[100044,2024,1,2,20,8,5,0,1,1],[100044,2024,1,2,33,20,13,3,1,1],[100044,2024,1,2,43,5,3,1,0,0],[100044,2024,1,2,58,10,5,1,1,1],[100044,2024,1,2,67,101,51,7,7,0],[100044,2024,1,2,82,14,7,1,1,1],[100044,2024,1,8,5,28,23,2,1,1],[100044,2024,1,8,8,58,34,4,3,0],[100044,2024,1,8,9,7,7,0,0,1],[100044,2024,1,8,15,23,17,1,2,1],[100044,2024,1,8,28,1,2,0,0,1],[100044,2024,1,8,35,2,2,0,0,0],[100044,2024,1,8,53,3,5,0,0,1],[100044,2024,1,8,56,0,1,0,0,1],[100044,2024,1,8,79,12,8,1,1,1],[100044,2024,1,8,81,7,7,0,1,1],[100044,2024,1,8,85,30,15,4,1,1],[100045,2024,4,2,20,25,10,1,3,1],[100045,2024,4,2,33,108,50,6,10,0],[100045,2024,4,2,58,77,36,3,8,1],[100045,2024,4,2,67,18,11,2,0,0],[100045,2024,4,7,16,69,32,5,5,0],[100045,2024,4,7,25,25,10,2,2,1],[100045,2024,4,7,27,81,38,4,8,1],[100045,2024,4,7,40,21,15,2,1,1],[100045,2024,4,7,42,1,1,0,0,0],[100045,2024,4,7,48,9,8,1,0,1],[100045,2024,4,7,66,0,2,0,0,1],[100045,2024,4,7,88,26,15,3,1,1],[100046,2024,7,4,26,6,2,0,1,0],[100046,2024,7,4,29,20,10,3,1,1],[100046,2024,7,4,32,0,1,0,0,1],[100046,2024,7,4,36,7,11,0,0,0],[100046,2024,7,4,52,48,33,0,4,1],[100046,2024,7,4,57,9,14,0,0,1],[100046,2024,7,4,64,4,4,1,0,1],[100046,2024,7,4,71,20,12,2,1,1],[100046,2024,7,4,84,49,31,3,4,1],[100046,2024,7,4,87,6,5,1,0,1],[100046,2024,7,6,13,17,13,1,1,1],[100046,2024,7,6,21,18,17,2,0,1],[100046,2024,7,6,34,53,20,6,4,1],[100046,2024,7,6,59,5,5,0,0,1],[100046,2024,7,6,60,12,4,1,1,1],[100046,2024,7,6,74,88,33,5,9,1],[100046,2024,7,6,77,8,5,0,1,1],[100046,2024,7,6,83,8,4,0,1,1],[100046,2024,7,6,90,6,2,0,1,1],[100046,2024,7,6,91,9,6,1,0,1],[100047,2024,2,3,55,80,48,11,2,1],[100047,2024,2,3,75,92,58,2,9,0],[100047,2024,2,3,76,24,14,1,2,0],[100047,2024,2,6,34,125,50,12,8,1],[100047,2024,2,6,60,3,5,0,0,1],[100047,2024,2,6,74,1,2,0,0,0],[100047,2024,2,6,77,20,8,0,3,1],[100047,2024,2,6,90,108,56,7,8,0],[100048,2024,2,3,4,2,3,0,0,1],[100048,2024,2,3,18,24,10,0,3,1],[100048,2024,2,3,30,2,3,0,0,1],[100048,2024,2,3,47,6,2,0,1,1],[100048,2024,2,3,51,33,26,2,1,1],[100048,2024,2,3,55,0,1,0,0,1],[100048,2024,2,3,65,17,10,0,2,1],[100048,2024,2,3,68,7,8,0,0,0],[100048,2024,2,3,75,43,25,6,1,1],[100048,2024,2,3,76,0,1,0,0,1],[100048,2024,2,3,89,12,8,2,0,1],[100048,2024,2,5,37,87,53,5,6,0],[100048,2024,2,5,54,9,7,1,0,0],[100048,2024,2,5,69,88,61,9,5,1],[100049,2024,3,1,6,25,13,5,0,1],[100049,2024,3,1,22,2,4,0,0,1],[100049,2024,3,1,24,14,8,1,1,1],[100049,2024,3,1,49,19,7,2,1,0],[100049,2024,3,1,61,27,20,4,0,1],[100049,2024,3,1,63,67,32,7,4,1],[100049,2024,3,1,70,13,6,1,1,1],[100049,2024,3,1,73,12,6,2,0,0],[100049,2024,3,5,11,5,7,0,0,1],[100049,2024,3,5,12,1,3,0,0,1],[100049,2024,3,5,37,41,22,2,4,1],[100049,2024,3,5,38,18,11,0,2,1],[100049,2024,3,5,39,22,20,3,0,0],[100049,2024,3,5,45,3,5,0,0,1],[100049,2024,3,5,54,26,14,3,1,1],[100049,2024,3,5,62,2,4,0,0,0],[100049,2024,3,5,69,46,24,4,3,1],[100049,2024,3,5,72,0,1,0,0,1],[100049,2024,3,5,80,12,9,0,1,1],[100050,2024,5,6,21,8,5,0,1,0],[100050,2024,5,6,34,47,25,4,3,1],[100050,2024,5,6,60,11,7,2,0,1],[100050,2024,5,6,74,74,29,6,6,0],[100050,2024,5,6,77,0,1,0,0,1],[100050,2024,5,6,90,63,25,7,3,1],[100050,2024,5,8,5,0,2,0,0,1],[100050,2024,5,8,8,8,5,2,0,1],[100050,2024,5,8,9,55,44,6,2,1],[100050,2024,5,8,15,2,6,0,0,0],[100050,2024,5,8,28,41,17,8,1,1],[100050,2024,5,8,53,20,13,3,0,1],[100050,2024,5,8,56,0,1,0,0,1],[100050,2024,5,8,79,50,22,4,5,1],[100050,2024,5,8,81,11,4,1,1,0],[100050,2024,5,8,85,15,7,3,0,1],[100051,2024,7,1,17,24,12,6,0,1],[100051,2024,7,1,19,24,12,0,4,1],[100051,2024,7,4,3,45,30,6,1,0],[100051,2024,7,4,14,0,0,0,0,1]],"bowl":[[100001,2020,3,1,23,28,16,1,9],[100001,2020,3,1,46,30,14,0,3],[100001,2020,3,1,49,40,18,1,6],[100001,2020,3,1,73,28,16,1,6],[100001,2020,3,1,86,22,12,1,5],[100001,2020,3,2,2,33,18,3,7],[100001,2020,3,2,10,17,18,3,9],[100001,2020,3,2,31,17,13,1,4],[100001,2020,3,2,41,35,18,2,4],[100001,2020,3,2,43,38,18,1,6],[100002,2020,4,2,2,39,24,0,10],[100002,2020,4,2,10,39,24,1,3],[100002,2020,4,2,31,51,22,0,6],[100002,2020,4,2,41,44,24,1,4],[100002,2020,4,2,43,52,24,1,4],[100002,2020,4,7,42,50,24,2,6],[100002,2020,4,7,44,47,24,1,7],[100002,2020,4,7,48,45,24,1,6],[100002,2020,4,7,50,41,24,0,10],[100002,2020,4,7,92,39,24,0,8],[100003,2020,3,1,23,34,24,0,6],[100003,2020,3,1,46,48,24,0,5],[100003,2020,3,1,49,68,24,0,2],[100003,2020,3,1,73,57,24,0,5],[100003,2020,3,1,86,55,24,2,10],[100003,2020,3,7,42,55,24,0,5],[100003,2020,3,7,44,35,24,1,9],[100003,2020,3,7,48,31,24,1,10],[100003,2020,3,7,50,40,24,1,12],[100003,2020,3,7,92,37,24,2,9],[100004,2020,3,1,23,34,18,0,4],[100004,2020,3,1,46,33,16,1,5],[100004,2020,3,1,49,58,18,1,5],[100004,2020,3,1,73,26,18,0,4],[100004,2020,3,1,86,44,12,0,1],[100004,2020,3,8,15,47,24,2,7],[100004,2020,3,8,35,46,24,0,4],[100004,2020,3,8,56,34,24,1,9],[100004,2020,3,8,79,36,24,1,6],[100004,2020,3,8,81,31,24,0,7],[100005,2020,2,3,4,56,24,2,7],[100005,2020,2,3,18,39,18,2,6],[100005,2020,2,3,30,31,18,1,3],[100005,2020,2,3,47,39,22,1,7],[100005,2020,2,3,68,21,24,4,14],[100005,2020,2,6,13,34,18,1,5],[100005,2020,2,6,59,46,20,0,3],[100005,2020,2,6,78,45,18,0,2],[100005,2020,2,6,83,22,18,1,8],[100005,2020,2,6,91,36,18,2,6],[100006,2020,6,5,11,23,12,0,3],[100006,2020,6,5,12,37,16,0,3],[100006,2020,6,5,39,24,12,0,2],[100006,2020,6,5,62,27,12,0,3],[100006,2020,6,5,80,39,18,1,5],[100006,2020,6,6,13,33,18,1,9],[100006,2020,6,6,59,44,18,2,5],[100006,2020,6,6,78,11,14,5,8],[100006,2020,6,6,83,39,18,0,5],[100006,2020,6,6,91,18,18,2,5],[100007,2020,7,4,1,34,18,1,3],[100007,2020,7,4,26,35,18,1,5],[100007,2020,7,4,36,46,18,1,4],[100007,2020,7,4,52,57,24,1,3],[100007,2020,7,4,57,45,23,0,6],[100007,2020,7,8,15,55,24,0,4],[100007,2020,7,8,35,51,24,0,4],[100007,2020,7,8,56,37,24,2,9],[100007,2020,7,8,79,29,24,1,11],[100007,2020,7,8,81,39,24,0,5],[100008,2020,1,2,2,47,24,0,6],[100008,2020,1,2,10,40,24,1,6],[100008,2020,1,2,31,32,24,0,7],[100008,2020,1,2,41,39,24,0,10],[100008,2020,1,2,43,39,24,0,8],[100008,2020,1,6,13,56,23,1,4],[100008,2020,1,6,59,60,24,0,3],[100008,2020,1,6,78,22,18,0,7],[100008,2020,1,6,83,34,24,1,9],[100008,2020,1,6,91,22,18,1,7],[100009,2020,3,1,23,14,12,0,4],[100009,2020,3,1,46,39,12,0,1],[100009,2020,3,1,49,32,18,2,5],[100009,2020,3,1,73,30,13,0,3],[100009,2020,3,1,86,25,12,1,4],[100009,2020,3,6,13,24,18,2,7],[100009,2020,3,6,59,25,24,3,9],[100009,2020,3,6,78,24,18,1,8],[100009,2020,3,6,83,38,21,3,7],[100009,2020,3,6,91,21,18,1,6],[100010,2020,1,2,2,29,18,0,4],[100010,2020,1,2,10,33,20,2,6],[100010,2020,1,2,31,27,18,0,5],[100010,2020,1,2,41,41,18,1,7],[100010,2020,1,2,43,14,18,1,12],[100010,2020,1,8,15,24,18,3,10],[100010,2020,1,8,35,31,18,1,7],[100010,2020,1,8,56,35,18,0,6],[100010,2020,1,8,79,21,20,4,12],[100010,2020,1,8,81,27,18,1,5],[100011,2021,5,6,13,41,24,0,7],[100011,2021,5,6,59,33,24,2,11],[100011,2021,5,6,78,34,21,2,4],[100011,2021,5,6,83,47,24,1,7],[100011,2021,5,6,91,42,24,1,7],[100011,2021,5,8,15,45,24,2,10],[100011,2021,5,8,35,53,18,1,5],[100011,2021,5,8,56,36,24,2,10],[100011,2021,5,8,79,35,24,4,8],[100011,2021,5,8,81,28,18,1,6],[100012,2021,4,2,2,23,18,0,6],[100012,2021,4,2,10,33,20,4,8],[100012,2021,4,2,31,38,18,2,6],[100012,2021,4,2,41,31,18,1,5],[100012,2021,4,2,43,43,18,3,7],[100012,2021,4,7,42,54,23,0,8],[100012,2021,4,7,44,16,18,3,8],[100012,2021,4,7,48,45,24,2,8],[100012,2021,4,7,50,20,18,2,6],[100012,2021,4,7,92,41,18,0,4],[100013,2021,2,3,4,47,24,2,10],[100013,2021,2,3,18,37,24,1,9],[100013,2021,2,3,30,36,23,4,9],[100013,2021,2,3,47,66,24,2,4],[100013,2021,2,3,68,47,24,1,8],[100013,2021,2,8,15,30,18,2,7],[100013,2021,2,8,35,22,12,3,7],[100013,2021,2,8,56,31,18,3,8],[100013,2021,2,8,79,10,18,1,12],[100013,2021,2,8,81,27,12,0,2],[100014,2021,7,4,1,42,24,0,7],[100014,2021,7,4,26,43,24,1,7],[100014,2021,7,4,36,33,24,0,10],[100014,2021,7,4,52,69,24,1,3],[100014,2021,7,4,57,46,24,0,6],[100014,2021,7,8,15,53,24,1,5],[100014,2021,7,8,35,46,18,0,2],[100014,2021,7,8,56,58,24,0,8],[100014,2021,7,8,79,47,24,2,9],[100014,2021,7,8,81,35,18,0,7],[100015,2021,7,4,1,36,18,0,4],[100015,2021,7,4,26,36,22,2,11],[100015,2021,7,4,36,47,24,1,10],[100015,2021,7,4,52,61,24,1,6],[100015,2021,7,4,57,40,24,1,5],[100015,2021,7,6,13,28,24,1,13],[100015,2021,7,6,59,46,24,1,8],[100015,2021,7,6,78,47,24,4,7],[100015,2021,7,6,83,48,24,1,4],[100015,2021,7,6,91,50,24,0,8],[100016,2021,1,2,2,16,12,0,4],[100016,2021,1,2,10,19,18,2,11],[100016,2021,1,2,31,20,12,0,4],[100016,2021,1,2,41,25,12,2,4],[100016,2021,1,2,43,25,17,3,8],[100016,2021,1,5,11,13,12,0,4],[100016,2021,1,5,12,23,12,0,4],[100016,2021,1,5,39,31,12,0,0],[100016,2021,1,5,62,15,6,0,3],[100016,2021,1,5,80,24,12,1,6],[100017,2021,2,3,4,21,24,4,10],[100017,2021,2,3,18,38,24,1,10],[100017,2021,2,3,30,40,24,2,6],[100017,2021,2,3,47,38,24,1,9],[100017,2021,2,3,68,25,24,0,15],[100017,2021,2,5,11,17,14,4,8],[100017,2021,2,5,12,26,18,2,7],[100017,2021,2,5,39,22,18,1,7],[100017,2021,2,5,62,25,12,1,3],[100017,2021,2,5,80,49,18,1,5],[100018,2021,3,1,23,59,24,2,7],[100018,2021,3,1,46,55,24,1,4],[100018,2021,3,1,49,50,24,0,6],[100018,2021,3,1,73,38,24,4,10],[100018,2021,3,1,86,56,24,1,6],[100018,2021,3,8,15,35,24,1,11],[100018,2021,3,8,35,42,24,1,8],[100018,2021,3,8,56,28,24,2,8],[100018,2021,3,8,79,61,24,2,7],[100018,2021,3,8,81,61,24,0,1],[100019,2021,6,5,11,17,12,0,4],[100019,2021,6,5,12,39,18,2,7],[100019,2021,6,5,39,20,16,4,9],[100019,2021,6,5,62,23,12,1,4],[100019,2021,6,5,80,27,18,2,4],[100019,2021,6,6,13,34,18,2,5],[100019,2021,6,6,59,20,18,2,9],[100019,2021,6,6,78,19,12,0,6],[100019,2021,6,6,83,27,18,2,6],[100019,2021,6,6,91,15,17,3,10],[100020,2021,3,1,23,26,18,1,5],[100020,2021,3,1,46,20,18,2,11],[100020,2021,3,1,49,58,24,2,8],[100020,2021,3,1,73,27,23,3,12],[100020,2021,3,1,86,19,18,2,8],[100020,2021,3,6,13,34,18,0,4],[100020,2021,3,6,59,29,20,2,8],[100020,2021,3,6,78,30,18,0,5],[100020,2021,3,6,83,28,18,0,10],[100020,2021,3,6,91,31,18,0,7],[100021,2022,7,4,1,48,24,3,8],[100021,2022,7,4,26,33,24,4,8],[100021,2022,7,4,36,32,24,0,8],[100021,2022,7,4,52,36,24,0,6],[100021,2022,7,4,57,26,24,1,9],[100021,2022,7,7,42,42,24,0,9],[100021,2022,7,7,44,15,18,3,8],[100021,2022,7,7,48,32,24,0,8],[100021,2022,7,7,50,38,20,1,6],[100021,2022,7,7,92,42,18,1,4],[100022,2022,7,4,1,45,24,1,5],[100022,2022,7,4,26,48,24,0,4],[100022,2022,7,4,36,62,24,1,7],[100022,2022,7,4,52,52,24,1,6],[100022,2022,7,4,57,48,24,0,5],[100022,2022,7,8,15,54,24,0,6],[100022,2022,7,8,35,36,24,1,10],[100022,2022,7,8,56,48,24,0,5],[100022,2022,7,8,79,54,24,1,6],[100022,2022,7,8,81,39,24,2,8],[100023,2022,2,3,4,50,24,3,8],[100023,2022,2,3,18,29,24,1,9],[100023,2022,2,3,30,24,19,3,6],[100023,2022,2,3,47,64,24,1,4],[100023,2022,2,3,68,35,24,1,9],[100023,2022,2,6,13,38,24,1,5],[100023,2022,2,6,59,32,24,1,11],[100023,2022,2,6,78,32,24,1,7],[100023,2022,2,6,83,40,24,0,8],[100023,2022,2,6,91,57,24,0,4],[100024,2022,3,1,23,33,18,0,6],[100024,2022,3,1,46,32,18,1,6],[100024,2022,3,1,49,22,19,3,11],[100024,2022,3,1,73,20,18,2,9],[100024,2022,3,1,86,28,18,3,6],[100024,2022,3,8,15,33,24,1,7],[100024,2022,3,8,35,40,24,2,8],[100024,2022,3,8,56,55,24,2,7],[100024,2022,3,8,79,44,24,0,3],[100024,2022,3,8,81,31,24,1,9],[100025,2022,7,1,23,42,24,2,10],[100025,2022,7,1,46,35,24,1,6],[100025,2022,7,1,49,43,24,2,9],[100025,2022,7,1,73,36,24,0,7],[100025,2022,7,1,86,53,24,3,6],[100025,2022,7,4,1,35,23,2,6],[100025,2022,7,4,26,48,24,1,5],[100025,2022,7,4,36,55,24,2,8],[100025,2022,7,4,52,41,24,2,6],[100025,2022,7,4,57,35,24,0,6],[100026,2022,7,3,4,45,24,1,8],[100026,2022,7,3,18,44,24,0,4],[100026,2022,7,3,30,55,24,0,9],[100026,2022,7,3,47,38,24,1,7],[100026,2022,7,3,68,33,24,2,8],[100026,2022,7,4,1,55,24,0,4],[100026,2022,7,4,26,37,24,0,8],[100026,2022,7,4,36,37,24,2,11],[100026,2022,7,4,52,33,24,1,10],[100026,2022,7,4,57,32,24,2,7],[100027,2022,4,6,13,34,24,2,8],[100027,2022,4,6,59,47,24,0,4],[100027,2022,4,6,78,27,24,1,12],[100027,2022,4,6,83,56,24,0,3],[100027,2022,4,6,91,30,24,4,11],[100027,2022,4,7,42,29,24,1,6],[100027,2022,4,7,44,51,24,0,9],[100027,2022,4,7,48,33,24,3,13],[100027,2022,4,7,50,35,24,1,3],[100027,2022,4,7,92,27,24,0,9],[100028,2022,3,1,23,53,24,2,8],[100028,2022,3,1,46,55,24,1,7],[100028,2022,3,1,49,29,24,0,9],[100028,2022,3,1,73,43,24,1,8],[100028,2022,3,1,86,56,24,0,6],[100028,2022,3,3,4,33,24,0,11],[100028,2022,3,3,18,49,24,0,9],[100028,2022,3,3,30,41,24,2,10],[100028,2022,3,3,47,40,24,1,6],[100028,2022,3,3,68,41,24,0,9],[100029,2022,3,1,23,36,20,1,5],[100029,2022,3,1,46,45,18,1,5],[100029,2022,3,1,49,40,24,1,12],[100029,2022,3,1,73,47,24,1,9],[100029,2022,3,1,86,43,18,0,4],[100029,2022,3,2,2,40,24,3,11],[100029,2022,3,2,10,35,24,2,8],[100029,2022,3,2,31,51,18,2,6],[100029,2022,3,2,41,40,23,2,9],[100029,2022,3,2,43,39,24,0,7],[100030,2022,4,3,4,32,24,3,11],[100030,2022,4,3,18,23,24,1,10],[100030,2022,4,3,30,40,24,2,6],[100030,2022,4,3,47,25,24,2,11],[100030,2022,4,3,68,38,24,0,6],[100030,2022,4,7,42,50,24,2,9],[100030,2022,4,7,44,42,24,0,5],[100030,2022,4,7,48,54,24,0,10],[100030,2022,4,7,50,33,24,0,5],[100030,2022,4,7,92,31,24,0,6],[100031,2023,3,1,23,43,24,1,8],[100031,2023,3,1,46,55,24,0,3],[100031,2023,3,1,49,53,24,1,5],[100031,2023,3,1,73,34,24,0,9],[100031,2023,3,1,86,62,24,0,7],[100031,2023,3,6,13,36,24,2,11],[100031,2023,3,6,59,40,24,0,6],[100031,2023,3,6,78,39,24,1,10],[100031,2023,3,6,83,33,24,1,10],[100031,2023,3,6,91,29,24,0,7],[100032,2023,7,4,1,15,12,2,6],[100032,2023,7,4,26,24,16,4,5],[100032,2023,7,4,36,45,18,1,4],[100032,2023,7,4,52,39,18,1,1],[100032,2023,7,4,57,44,18,2,5],[100032,2023,7,6,13,45,18,0,5],[100032,2023,7,6,59,44,18,0,2],[100032,2023,7,6,78,16,12,1,4],[100032,2023,7,6,83,24,18,0,5],[100032,2023,7,6,91,41,16,0,4],[100033,2023,5,5,11,29,18,1,5],[100033,2023,5,5,12,60,24,1,5],[100033,2023,5,5,39,58,23,0,5],[100033,2023,5,5,62,60,18,0,2],[100033,2023,5,5,80,52,24,1,6],[100033,2023,5,8,15,67,24,0,2],[100033,2023,5,8,35,39,24,1,9],[100033,2023,5,8,56,35,24,2,10],[100033,2023,5,8,79,57,24,0,6],[100033,2023,5,8,81,62,24,0,5],[100034,2023,7,4,1,28,24,2,10],[100034,2023,7,4,26,32,24,0,6],[100034,2023,7,4,36,25,24,1,12],[100034,2023,7,4,52,38,24,0,10],[100034,2023,7,4,57,54,24,0,5],[100034,2023,7,5,11,37,12,1,1],[100034,2023,7,5,12,46,18,0,3],[100034,2023,7,5,39,28,16,1,5],[100034,2023,7,5,62,28,12,0,3],[100034,2023,7,5,80,46,18,1,4],[100035,2023,3,1,23,43,24,1,8],[100035,2023,3,1,46,33,19,2,6],[100035,2023,3,1,49,25,24,2,13],[100035,2023,3,1,73,45,24,3,9],[100035,2023,3,1,86,31,18,1,9],[100035,2023,3,5,11,63,24,0,3],[100035,2023,3,5,12,39,24,1,9],[100035,2023,3,5,39,63,24,0,7],[100035,2023,3,5,62,23,24,1,13],[100035,2023,3,5,80,43,24,0,8],[100036,2023,7,2,2,54,24,0,4],[100036,2023,7,2,10,55,24,1,7],[100036,2023,7,2,31,52,19,1,4],[100036,2023,7,2,41,45,24,0,7],[100036,2023,7,2,43,49,24,0,8],[100036,2023,7,4,1,47,24,1,7],[100036,2023,7,4,26,37,24,0,7],[100036,2023,7,4,36,54,24,1,8],[100036,2023,7,4,52,65,24,2,7],[100036,2023,7,4,57,51,24,0,7],[100037,2023,4,2,2,72,24,0,5],[100037,2023,4,2,10,35,24,5,9],[100037,2023,4,2,31,38,24,1,7],[100037,2023,4,2,41,36,24,1,10],[100037,2023,4,2,43,42,24,0,7],[100037,2023,4,7,42,42,24,0,7],[100037,2023,4,7,44,50,24,1,6],[100037,2023,4,7,48,49,24,0,2],[100037,2023,4,7,50,52,24,0,6],[100037,2023,4,7,92,47,24,2,8],[100038,2023,4,6,13,38,24,2,11],[100038,2023,4,6,59,26,24,2,13],[100038,2023,4,6,78,27,24,3,13],[100038,2023,4,6,83,39,24,0,7],[100038,2023,4,6,91,36,24,1,8],[100038,2023,4,7,42,40,24,1,6],[100038,2023,4,7,44,31,18,1,10],[100038,2023,4,7,48,34,24,2,12],[100038,2023,4,7,50,28,24,2,8],[100038,2023,4,7,92,37,23,2,9],[100039,2023,1,2,2,57,24,1,8],[100039,2023,1,2,10,48,24,1,5],[100039,2023,1,2,31,41,24,3,13],[100039,2023,1,2,41,43,24,1,8],[100039,2023,1,2,43,44,24,1,8],[100039,2023,1,6,13,53,24,1,8],[100039,2023,1,6,59,48,24,2,7],[100039,2023,1,6,78,45,24,1,7],[100039,2023,1,6,83,56,24,2,7],[100039,2023,1,6,91,26,24,1,9],[100040,2023,4,3,4,24,18,2,7],[100040,2023,4,3,18,13,12,0,3],[100040,2023,4,3,30,17,12,1,7],[100040,2023,4,3,47,14,12,4,6],[100040,2023,4,3,68,24,17,3,4],[100040,2023,4,7,42,11,12,0,3],[100040,2023,4,7,44,2,7,1,5],[100040,2023,4,7,48,33,12,1,4],[100040,2023,4,7,50,16,12,1,5],[100040,2023,4,7,92,32,12,0,1],[100041,2024,2,3,4,59,24,0,8],[100041,2024,2,3,18,52,24,1,6],[100041,2024,2,3,30,63,24,1,7],[100041,2024,2,3,47,41,24,0,8],[100041,2024,2,3,68,49,24,0,10],[100041,2024,2,8,15,39,24,3,8],[100041,2024,2,8,35,52,24,2,7],[100041,2024,2,8,56,30,24,0,7],[100041,2024,2,8,79,31,24,1,7],[100041,2024,2,8,81,48,24,0,4],[100042,2024,3,1,23,47,24,2,10],[100042,2024,3,1,46,44,24,1,7],[100042,2024,3,1,49,41,24,0,7],[100042,2024,3,1,73,44,24,0,8],[100042,2024,3,1,86,49,23,2,5],[100042,2024,3,6,13,51,24,2,7],[100042,2024,3,6,59,46,24,1,10],[100042,2024,3,6,78,29,24,2,7],[100042,2024,3,6,83,42,24,0,9],[100042,2024,3,6,91,50,24,1,6],[100043,2024,4,6,13,45,24,1,9],[100043,2024,4,6,59,30,24,1,8],[100043,2024,4,6,78,45,18,0,4],[100043,2024,4,6,83,38,24,1,9],[100043,2024,4,6,91,36,24,6,15],[100043,2024,4,7,42,25,23,2,9],[100043,2024,4,7,44,39,18,0,4],[100043,2024,4,7,48,44,24,1,6],[100043,2024,4,7,50,43,18,0,4],[100043,2024,4,7,92,41,18,0,5],[100044,2024,1,2,2,42,24,2,8],[100044,2024,1,2,10,44,24,1,6],[100044,2024,1,2,31,34,24,2,7],[100044,2024,1,2,41,26,24,0,10],[100044,2024,1,2,43,35,24,3,9],[100044,2024,1,8,15,38,24,1,8],[100044,2024,1,8,35,51,24,1,6],[100044,2024,1,8,56,48,24,1,7],[100044,2024,1,8,79,54,24,0,8],[100044,2024,1,8,81,32,24,3,13],[100045,2024,4,2,2,42,24,3,13],[100045,2024,4,2,10,55,24,1,4],[100045,2024,4,2,31,38,24,1,10],[100045,2024,4,2,41,46,24,1,6],[100045,2024,4,2,43,55,24,0,5],[100045,2024,4,7,42,47,24,0,7],[100045,2024,4,7,44,37,18,0,4],[100045,2024,4,7,48,54,24,0,5],[100045,2024,4,7,50,51,20,1,5],[100045,2024,4,7,92,46,18,1,2],[100046,2024,7,4,1,25,18,1,7],[100046,2024,7,4,26,53,19,3,5],[100046,2024,7,4,36,44,24,4,8],[100046,2024,7,4,52,53,24,1,8],[100046,2024,7,4,57,51,24,1,6],[100046,2024,7,6,13,30,24,2,11],[100046,2024,7,6,59,45,24,3,10],[100046,2024,7,6,78,31,24,1,9],[100046,2024,7,6,83,33,24,0,9],[100046,2024,7,6,91,35,24,2,6],[100047,2024,2,3,4,36,24,0,6],[100047,2024,2,3,18,56,24,1,4],[100047,2024,2,3,30,53,24,1,5],[100047,2024,2,3,47,46,24,0,9],[100047,2024,2,3,68,69,24,1,4],[100047,2024,2,6,13,36,24,0,8],[100047,2024,2,6,59,29,24,0,9],[100047,2024,2,6,78,43,24,0,6],[100047,2024,2,6,83,45,24,1,8],[100047,2024,2,6,91,51,24,0,6],[100048,2024,2,3,4,44,24,0,8],[100048,2024,2,3,18,42,24,0,6],[100048,2024,2,3,30,23,24,0,12],[100048,2024,2,3,47,47,24,1,8],[100048,2024,2,3,68,36,24,0,7],[100048,2024,2,5,11,37,18,1,3],[100048,2024,2,5,12,27,19,2,7],[100048,2024,2,5,39,41,18,2,6],[100048,2024,2,5,62,21,18,1,7],[100048,2024,2,5,80,27,24,4,10],[100049,2024,3,1,23,41,24,0,5],[100049,2024,3,1,46,31,24,3,9],[100049,2024,3,1,49,29,24,2,11],[100049,2024,3,1,73,40,24,3,12],[100049,2024,3,1,86,43,24,1,7],[100049,2024,3,5,11,38,18,0,3],[100049,2024,3,5,12,42,18,1,4],[100049,2024,3,5,39,34,18,1,5],[100049,2024,3,5,62,25,18,1,6],[100049,2024,3,5,80,45,24,1,10],[100050,2024,5,6,13,52,24,1,7],[100050,2024,5,6,59,30,24,3,12],[100050,2024,5,6,78,43,24,2,11],[100050,2024,5,6,83,38,24,2,10],[100050,2024,5,6,91,46,24,0,6],[100050,2024,5,8,15,39,18,2,7],[100050,2024,5,8,35,37,18,0,2],[100050,2024,5,8,56,46,18,2,6],[100050,2024,5,8,79,40,19,0,5],[100050,2024,5,8,81,54,18,0,3],[100051,2024,7,1,23,45,30,0,8],[100051,2024,7,1,46,1,0,1,0],[100051,2024,7,4,36,48,24,2,14]],"phase":[[100001,2020,3,1,0,55,3,36],[100001,2020,3,1,1,94,7,49],[100001,2020,3,2,0,61,1,32],[100001,2020,3,2,1,84,3,44],[100002,2020,4,2,0,72,2,36],[100002,2020,4,2,1,97,3,54],[100002,2020,4,2,2,54,0,30],[100002,2020,4,7,0,72,1,36],[100002,2020,4,7,1,106,1,54],[100002,2020,4,7,2,48,1,28],[100003,2020,3,1,0,67,2,36],[100003,2020,3,1,1,99,1,54],[100003,2020,3,1,2,41,2,30],[100003,2020,3,7,0,110,0,36],[100003,2020,3,7,1,100,1,54],[100003,2020,3,7,2,53,2,30],[100004,2020,3,1,0,50,3,36],[100004,2020,3,1,1,84,1,54],[100004,2020,3,1,2,61,1,30],[100004,2020,3,8,0,104,2,36],[100004,2020,3,8,1,94,0,46],[100005,2020,2,3,0,64,0,36],[100005,2020,2,3,1,114,4,54],[100005,2020,2,3,2,10,0,2],[100005,2020,2,6,0,91,2,36],[100005,2020,2,6,1,81,5,54],[100005,2020,2,6,2,14,3,16],[100006,2020,6,5,0,67,3,36],[100006,2020,6,5,1,82,7,50],[100006,2020,6,6,0,92,1,36],[100006,2020,6,6,1,59,0,34],[100007,2020,7,4,0,54,0,36],[100007,2020,7,4,1,123,3,54],[100007,2020,7,4,2,39,0,30],[100007,2020,7,8,0,73,2,36],[100007,2020,7,8,1,116,4,54],[100007,2020,7,8,2,29,0,11],[100008,2020,1,2,0,84,0,36],[100008,2020,1,2,1,78,3,54],[100008,2020,1,2,2,38,0,17],[100008,2020,1,6,0,54,2,36],[100008,2020,1,6,1,80,0,54],[100008,2020,1,6,2,64,0,30],[100009,2020,3,1,0,46,4,36],[100009,2020,3,1,1,77,5,54],[100009,2020,3,1,2,11,1,9],[100009,2020,3,6,0,82,3,36],[100009,2020,3,6,1,58,0,31],[100010,2020,1,2,0,66,4,36],[100010,2020,1,2,1,77,5,54],[100010,2020,1,2,2,0,1,2],[100010,2020,1,8,0,56,2,36],[100010,2020,1,8,1,86,2,54],[100010,2020,1,8,2,3,0,2],[100011,2021,5,6,0,70,2,36],[100011,2021,5,6,1,108,4,54],[100011,2021,5,6,2,20,4,18],[100011,2021,5,8,0,60,2,36],[100011,2021,5,8,1,105,3,54],[100011,2021,5,8,2,34,1,27],[100012,2021,4,2,0,71,1,36],[100012,2021,4,2,1,80,5,54],[100012,2021,4,2,2,25,1,11],[100012,2021,4,7,0,62,3,36],[100012,2021,4,7,1,109,6,54],[100012,2021,4,7,2,1,1,2],[100013,2021,2,3,0,66,2,36],[100013,2021,2,3,1,54,8,42],[100013,2021,2,8,0,80,1,36],[100013,2021,2,8,1,109,6,54],[100013,2021,2,8,2,49,3,29],[100014,2021,7,4,0,84,0,36],[100014,2021,7,4,1,117,1,54],[100014,2021,7,4,2,38,2,18],[100014,2021,7,8,0,73,0,36],[100014,2021,7,8,1,106,2,54],[100014,2021,7,8,2,59,0,30],[100015,2021,7,4,0,76,1,36],[100015,2021,7,4,1,99,4,54],[100015,2021,7,4,2,45,2,30],[100015,2021,7,6,0,72,2,36],[100015,2021,7,6,1,104,1,54],[100015,2021,7,6,2,45,2,22],[100016,2021,1,2,0,70,1,36],[100016,2021,1,2,1,38,0,18],[100016,2021,1,5,0,51,5,36],[100016,2021,1,5,1,56,5,35],[100017,2021,2,3,0,70,4,36],[100017,2021,2,3,1,71,6,44],[100017,2021,2,5,0,45,3,36],[100017,2021,2,5,1,57,3,54],[100017,2021,2,5,2,62,2,30],[100018,2021,3,1,0,71,3,36],[100018,2021,3,1,1,108,2,54],[100018,2021,3,1,2,50,1,30],[100018,2021,3,8,0,88,1,36],[100018,2021,3,8,1,113,3,54],[100018,2021,3,8,2,58,4,30],[100019,2021,6,5,0,47,3,36],[100019,2021,6,5,1,68,7,47],[100019,2021,6,6,0,69,3,36],[100019,2021,6,6,1,58,7,40],[100020,2021,3,1,0,55,2,36],[100020,2021,3,1,1,93,0,54],[100020,2021,3,1,2,6,0,2],[100020,2021,3,6,0,80,0,36],[100020,2021,3,6,1,61,9,54],[100020,2021,3,6,2,10,1,11],[100021,2022,7,4,0,64,3,36],[100021,2022,7,4,1,79,3,54],[100021,2022,7,4,2,34,0,14],[100021,2022,7,7,0,67,2,36],[100021,2022,7,7,1,66,6,54],[100021,2022,7,7,2,43,1,30],[100022,2022,7,4,0,72,0,36],[100022,2022,7,4,1,114,3,54],[100022,2022,7,4,2,47,1,30],[100022,2022,7,8,0,71,1,36],[100022,2022,7,8,1,126,2,54],[100022,2022,7,8,2,62,0,30],[100023,2022,2,3,0,69,1,36],[100023,2022,2,3,1,85,2,54],[100023,2022,2,3,2,47,0,30],[100023,2022,2,6,0,78,5,36],[100023,2022,2,6,1,93,1,54],[100023,2022,2,6,2,31,3,25],[100024,2022,3,1,0,70,2,36],[100024,2022,3,1,1,94,2,54],[100024,2022,3,1,2,49,4,30],[100024,2022,3,8,0,55,5,36],[100024,2022,3,8,1,80,4,54],[100024,2022,3,8,2,0,1,1],[100025,2022,7,1,0,72,3,36],[100025,2022,7,1,1,100,2,54],[100025,2022,7,1,2,49,3,29],[100025,2022,7,4,0,63,3,36],[100025,2022,7,4,1,98,3,54],[100025,2022,7,4,2,54,3,30],[100026,2022,7,3,0,60,1,36],[100026,2022,7,3,1,81,3,54],[100026,2022,7,3,2,57,1,30],[100026,2022,7,4,0,60,1,36],[100026,2022,7,4,1,115,1,54],[100026,2022,7,4,2,41,2,30],[100027,2022,4,6,0,47,3,36],[100027,2022,4,6,1,100,2,54],[100027,2022,4,6,2,31,1,30],[100027,2022,4,7,0,75,2,36],[100027,2022,4,7,1,86,4,54],[100027,2022,4,7,2,33,1,30],[100028,2022,3,1,0,55,0,36],[100028,2022,3,1,1,93,3,54],[100028,2022,3,1,2,58,0,30],[100028,2022,3,3,0,53,3,36],[100028,2022,3,3,1,124,2,54],[100028,2022,3,3,2,61,0,30],[100029,2022,3,1,0,76,2,36],[100029,2022,3,1,1,100,3,54],[100029,2022,3,1,2,29,5,23],[100029,2022,3,2,0,69,3,36],[100029,2022,3,2,1,122,2,54],[100029,2022,3,2,2,20,0,14],[100030,2022,4,3,0,65,1,36],[100030,2022,4,3,1,83,1,54],[100030,2022,4,3,2,64,0,30],[100030,2022,4,7,0,56,3,36],[100030,2022,4,7,1,57,5,54],[100030,2022,4,7,2,46,0,30],[100031,2023,3,1,0,60,0,36],[100031,2023,3,1,1,70,1,54],[100031,2023,3,1,2,47,3,30],[100031,2023,3,6,0,93,0,36],[100031,2023,3,6,1,115,2,54],[100031,2023,3,6,2,49,0,30],[100032,2023,7,4,0,75,1,36],[100032,2023,7,4,1,96,0,46],[100032,2023,7,6,0,77,1,36],[100032,2023,7,6,1,90,9,46],[100033,2023,5,5,0,88,1,36],[100033,2023,5,5,1,107,0,54],[100033,2023,5,5,2,66,2,30],[100033,2023,5,8,0,83,1,36],[100033,2023,5,8,1,128,2,54],[100033,2023,5,8,2,53,0,17],[100034,2023,7,4,0,92,2,36],[100034,2023,7,4,1,93,1,40],[100034,2023,7,5,0,52,1,36],[100034,2023,7,5,1,71,1,54],[100034,2023,7,5,2,60,1,30],[100035,2023,3,1,0,69,2,36],[100035,2023,3,1,1,115,0,54],[100035,2023,3,1,2,49,0,30],[100035,2023,3,5,0,74,4,36],[100035,2023,3,5,1,74,2,54],[100035,2023,3,5,2,31,4,19],[100036,2023,7,2,0,70,0,36],[100036,2023,7,2,1,124,1,54],[100036,2023,7,2,2,61,3,30],[100036,2023,7,4,0,71,2,36],[100036,2023,7,4,1,130,0,54],[100036,2023,7,4,2,55,0,25],[100037,2023,4,2,0,99,0,36],[100037,2023,4,2,1,90,2,54],[100037,2023,4,2,2,52,1,30],[100037,2023,4,7,0,72,2,36],[100037,2023,4,7,1,99,3,54],[100037,2023,4,7,2,55,2,30],[100038,2023,4,6,0,62,2,36],[100038,2023,4,6,1,74,6,54],[100038,2023,4,6,2,34,1,23],[100038,2023,4,7,0,45,3,36],[100038,2023,4,7,1,90,2,54],[100038,2023,4,7,2,32,3,30],[100039,2023,1,2,0,61,2,36],[100039,2023,1,2,1,123,3,54],[100039,2023,1,2,2,44,2,30],[100039,2023,1,6,0,76,2,36],[100039,2023,1,6,1,111,3,54],[100039,2023,1,6,2,46,2,30],[100040,2023,4,3,0,67,3,36],[100040,2023,4,3,1,27,1,19],[100040,2023,4,7,0,48,6,36],[100040,2023,4,7,1,45,4,35],[100041,2024,2,3,0,72,0,36],[100041,2024,2,3,1,86,4,54],[100041,2024,2,3,2,46,2,30],[100041,2024,2,8,0,81,0,36],[100041,2024,2,8,1,132,1,54],[100041,2024,2,8,2,51,1,30],[100042,2024,3,1,0,67,2,36],[100042,2024,3,1,1,94,2,54],[100042,2024,3,1,2,61,2,30],[100042,2024,3,6,0,93,1,36],[100042,2024,3,6,1,97,2,54],[100042,2024,3,6,2,35,3,29],[100043,2024,4,6,0,85,1,36],[100043,2024,4,6,1,96,1,54],[100043,2024,4,6,2,16,1,11],[100043,2024,4,7,0,71,2,36],[100043,2024,4,7,1,86,5,54],[100043,2024,4,7,2,38,3,24],[100044,2024,1,2,0,75,3,36],[100044,2024,1,2,1,107,1,54],[100044,2024,1,2,2,44,2,30],[100044,2024,1,8,0,60,3,36],[100044,2024,1,8,1,92,4,54],[100044,2024,1,8,2,36,2,30],[100045,2024,4,2,0,88,1,36],[100045,2024,4,2,1,119,1,54],[100045,2024,4,2,2,33,0,14],[100045,2024,4,7,0,85,3,36],[100045,2024,4,7,1,101,1,54],[100045,2024,4,7,2,51,2,30],[100046,2024,7,4,0,64,5,36],[100046,2024,7,4,1,88,1,54],[100046,2024,7,4,2,27,2,30],[100046,2024,7,6,0,90,3,36],[100046,2024,7,6,1,112,4,54],[100046,2024,7,6,2,30,3,19],[100047,2024,2,3,0,64,0,36],[100047,2024,2,3,1,101,0,54],[100047,2024,2,3,2,43,1,30],[100047,2024,2,6,0,68,0,36],[100047,2024,2,6,1,124,0,54],[100047,2024,2,6,2,70,3,30],[100048,2024,2,3,0,59,3,36],[100048,2024,2,3,1,90,5,54],[100048,2024,2,3,2,5,2,7],[100048,2024,2,5,0,59,0,36],[100048,2024,2,5,1,85,0,54],[100048,2024,2,5,2,51,1,30],[100049,2024,3,1,0,73,2,36],[100049,2024,3,1,1,99,4,54],[100049,2024,3,1,2,14,0,6],[100049,2024,3,5,0,79,0,36],[100049,2024,3,5,1,81,7,54],[100049,2024,3,5,2,25,2,30],[100050,2024,5,6,0,84,0,36],[100050,2024,5,6,1,126,4,54],[100050,2024,5,6,2,7,0,1],[100050,2024,5,8,0,67,2,36],[100050,2024,5,8,1,90,3,54],[100050,2024,5,8,2,57,3,30],[100051,2024,7,1,0,48,2,24],[100051,2024,7,4,0,46,1,30]],"mt":[[100001,2020,3,1,149,136,13,10,85,10,9],[100001,2020,3,2,150,140,10,4,76,12,9],[100002,2020,4,2,223,215,8,5,120,19,12],[100002,2020,4,7,226,220,6,3,118,12,16],[100003,2020,3,1,207,196,11,5,120,18,12],[100003,2020,3,7,263,256,7,3,120,20,19],[100004,2020,3,1,195,193,2,5,120,12,11],[100004,2020,3,8,198,190,8,2,82,13,16],[100005,2020,2,3,188,180,8,4,92,13,14],[100005,2020,2,6,186,183,3,10,106,11,14],[100006,2020,6,5,149,140,9,10,86,10,9],[100006,2020,6,6,151,149,2,1,70,14,10],[100007,2020,7,4,216,199,17,3,120,13,14],[100007,2020,7,8,218,213,5,6,101,15,15],[100008,2020,1,2,200,191,9,3,107,17,11],[100008,2020,1,6,198,195,3,2,120,13,13],[100009,2020,3,1,134,124,10,10,99,8,6],[100009,2020,3,6,140,135,5,3,67,13,8],[100010,2020,1,2,143,129,14,10,92,10,9],[100010,2020,1,8,145,137,8,4,92,14,5],[100011,2021,5,6,198,183,15,10,108,19,10],[100011,2021,5,8,199,191,8,6,117,16,10],[100012,2021,4,2,176,170,6,7,101,11,12],[100012,2021,4,7,172,161,11,10,92,20,7],[100013,2021,2,3,120,113,7,10,78,10,7],[100013,2021,2,8,238,230,8,10,119,23,15],[100014,2021,7,4,239,229,10,3,108,15,18],[100014,2021,7,8,238,224,14,2,120,19,14],[100015,2021,7,4,220,205,15,7,120,19,12],[100015,2021,7,6,221,211,10,5,112,20,13],[100016,2021,1,2,108,102,6,1,54,7,8],[100016,2021,1,5,107,101,6,10,71,8,6],[100017,2021,2,3,141,136,5,10,80,15,7],[100017,2021,2,5,164,158,6,8,120,11,9],[100018,2021,3,1,229,223,6,6,120,20,14],[100018,2021,3,8,259,251,8,8,120,19,19],[100019,2021,6,5,115,113,2,10,83,11,5],[100019,2021,6,6,127,120,7,10,76,8,9],[100020,2021,3,1,154,147,7,2,92,14,8],[100020,2021,3,6,151,143,8,10,101,11,10],[100021,2022,7,4,177,162,15,6,104,14,8],[100021,2022,7,7,176,173,3,9,120,11,10],[100022,2022,7,4,233,223,10,4,120,24,11],[100022,2022,7,8,259,247,12,3,120,27,12],[100023,2022,2,3,201,190,11,3,120,16,9],[100023,2022,2,6,202,191,11,9,115,6,15],[100024,2022,3,1,213,196,17,8,120,20,10],[100024,2022,3,8,135,131,4,10,91,7,9],[100025,2022,7,1,221,207,14,8,119,12,14],[100025,2022,7,4,215,207,8,9,120,18,13],[100026,2022,7,3,198,191,7,5,120,10,14],[100026,2022,7,4,216,207,9,4,120,17,13],[100027,2022,4,6,178,168,10,6,120,17,6],[100027,2022,4,7,194,193,1,7,120,16,11],[100028,2022,3,1,206,197,9,3,120,21,11],[100028,2022,3,3,238,223,15,5,120,21,14],[100029,2022,3,1,205,195,10,10,113,17,12],[100029,2022,3,2,211,207,4,5,104,17,16],[100030,2022,4,3,212,205,7,2,120,20,10],[100030,2022,4,7,159,155,4,8,120,11,8],[100031,2023,3,1,177,170,7,4,120,22,4],[100031,2023,3,6,257,240,17,2,120,25,12],[100032,2023,7,4,171,168,3,1,82,13,12],[100032,2023,7,6,167,161,6,10,82,17,8],[100033,2023,5,5,261,248,13,3,120,28,13],[100033,2023,5,8,264,255,9,3,107,22,20],[100034,2023,7,4,185,178,7,3,76,10,15],[100034,2023,7,5,183,169,14,3,120,14,9],[100035,2023,3,1,233,225,8,2,120,22,15],[100035,2023,3,5,179,168,11,10,109,15,10],[100036,2023,7,2,255,249,6,4,120,26,15],[100036,2023,7,4,256,249,7,2,115,25,16],[100037,2023,4,2,241,234,7,3,120,25,11],[100037,2023,4,7,226,219,7,7,120,12,18],[100038,2023,4,6,170,165,5,9,113,9,12],[100038,2023,4,7,167,164,3,8,120,18,7],[100039,2023,1,2,228,219,9,7,120,16,16],[100039,2023,1,6,233,224,9,7,120,18,17],[100040,2023,4,3,94,88,6,4,55,7,5],[100040,2023,4,7,93,90,3,10,71,9,2],[100041,2024,2,3,204,197,7,6,120,16,11],[100041,2024,2,8,264,250,14,2,120,27,15],[100042,2024,3,1,222,207,15,6,120,18,12],[100042,2024,3,6,225,223,2,6,119,21,14],[100043,2024,4,6,197,190,7,3,101,16,12],[100043,2024,4,7,195,191,4,10,114,17,12],[100044,2024,1,2,226,214,12,6,120,20,13],[100044,2024,1,8,188,171,17,9,120,12,9],[100045,2024,4,2,240,228,12,2,104,12,21],[100045,2024,4,7,237,232,5,6,120,17,17],[100046,2024,7,4,179,169,10,8,120,10,11],[100046,2024,7,6,232,224,8,10,109,16,18],[100047,2024,2,3,208,196,12,1,120,14,13],[100047,2024,2,6,262,257,5,3,120,19,19],[100048,2024,2,3,154,146,8,10,97,10,8],[100048,2024,2,5,195,184,11,1,120,15,11],[100049,2024,3,1,186,179,7,6,96,22,7],[100049,2024,3,5,185,176,9,9,120,12,11],[100050,2024,5,6,217,203,14,4,91,19,13],[100050,2024,5,8,214,202,12,8,120,27,9],[100051,2024,7,1,48,48,0,2,24,6,4],[100051,2024,7,4,46,45,1,1,30,6,1]],"dism":[[2020,3,1,"bowled",2],[2020,3,1,"caught",7],[2020,3,1,"stumped",1],[2020,3,2,"caught",4],[2020,4,2,"caught",3],[2020,4,2,"caught and bowled",1],[2020,4,2,"run out",1],[2020,4,7,"caught",2],[2020,4,7,"lbw",1],[2020,3,1,"caught",4],[2020,3,1,"lbw",1],[2020,3,7,"caught",2],[2020,3,7,"run out",1],[2020,3,1,"bowled",1],[2020,3,1,"caught",2],[2020,3,1,"lbw",1],[2020,3,1,"run out",1],[2020,3,8,"bowled",1],[2020,3,8,"caught",1],[2020,2,3,"bowled",2],[2020,2,3,"caught",1],[2020,2,3,"lbw",1],[2020,2,6,"bowled",5],[2020,2,6,"caught",4],[2020,2,6,"lbw",1],[2020,6,5,"bowled",2],[2020,6,5,"caught",7],[2020,6,5,"lbw",1],[2020,6,6,"caught",1],[2020,7,4,"caught",3],[2020,7,8,"caught",2],[2020,7,8,"caught and bowled",1],[2020,7,8,"run out",2],[2020,7,8,"stumped",1],[2020,1,2,"bowled",1],[2020,1,2,"caught",2],[2020,1,6,"caught",1],[2020,1,6,"run out",1],[2020,3,1,"bowled",1],[2020,3,1,"caught",8],[2020,3,1,"lbw",1],[2020,3,6,"bowled",1],[2020,3,6,"caught",2],[2020,1,2,"caught",7],[2020,1,2,"caught and bowled",1],[2020,1,2,"lbw",1],[2020,1,2,"run out",1],[2020,1,8,"bowled",1],[2020,1,8,"caught",2],[2020,1,8,"lbw",1],[2021,5,6,"bowled",3],[2021,5,6,"caught",6],[2021,5,6,"lbw",1],[2021,5,8,"bowled",2],[2021,5,8,"caught",4],[2021,4,2,"caught",4],[2021,4,2,"lbw",2],[2021,4,2,"stumped",1],[2021,4,7,"bowled",1],[2021,4,7,"caught",6],[2021,4,7,"caught and bowled",1],[2021,4,7,"lbw",1],[2021,4,7,"stumped",1],[2021,2,3,"bowled",1],[2021,2,3,"caught",6],[2021,2,3,"caught and bowled",1],[2021,2,3,"lbw",1],[2021,2,3,"run out",1],[2021,2,8,"bowled",1],[2021,2,8,"caught",8],[2021,2,8,"lbw",1],[2021,7,4,"bowled",2],[2021,7,4,"caught",1],[2021,7,8,"bowled",1],[2021,7,8,"stumped",1],[2021,7,4,"bowled",2],[2021,7,4,"caught",5],[2021,7,6,"bowled",2],[2021,7,6,"caught",2],[2021,7,6,"stumped",1],[2021,1,2,"caught",1],[2021,1,5,"bowled",2],[2021,1,5,"caught",2],[2021,1,5,"lbw",3],[2021,1,5,"run out",3],[2021,2,3,"bowled",1],[2021,2,3,"caught",7],[2021,2,3,"lbw",1],[2021,2,3,"run out",1],[2021,2,5,"bowled",1],[2021,2,5,"caught",6],[2021,2,5,"lbw",1],[2021,3,1,"caught",4],[2021,3,1,"lbw",2],[2021,3,8,"bowled",3],[2021,3,8,"caught",4],[2021,3,8,"lbw",1],[2021,6,5,"caught",6],[2021,6,5,"caught and bowled",2],[2021,6,5,"lbw",1],[2021,6,5,"run out",1],[2021,6,6,"bowled",2],[2021,6,6,"caught",6],[2021,6,6,"caught and bowled",1],[2021,6,6,"run out",1],[2021,3,1,"bowled",1],[2021,3,1,"lbw",1],[2021,3,6,"bowled",1],[2021,3,6,"caught",8],[2021,3,6,"lbw",1],[2022,7,4,"bowled",3],[2022,7,4,"caught",1],[2022,7,4,"lbw",1],[2022,7,4,"run out",1],[2022,7,7,"bowled",1],[2022,7,7,"caught",7],[2022,7,7,"run out",1],[2022,7,4,"bowled",1],[2022,7,4,"caught",1],[2022,7,4,"caught and bowled",1],[2022,7,4,"stumped",1],[2022,7,8,"bowled",1],[2022,7,8,"caught",2],[2022,2,3,"bowled",2],[2022,2,3,"caught",1],[2022,2,6,"bowled",1],[2022,2,6,"caught",6],[2022,2,6,"lbw",1],[2022,2,6,"stumped",1],[2022,3,1,"bowled",2],[2022,3,1,"caught",3],[2022,3,1,"run out",2],[2022,3,1,"stumped",1],[2022,3,8,"caught",4],[2022,3,8,"caught and bowled",1],[2022,3,8,"lbw",3],[2022,3,8,"run out",1],[2022,3,8,"stumped",1],[2022,7,1,"caught",6],[2022,7,1,"lbw",1],[2022,7,1,"run out",1],[2022,7,4,"bowled",1],[2022,7,4,"caught",6],[2022,7,4,"lbw",1],[2022,7,4,"run out",1],[2022,7,3,"bowled",2],[2022,7,3,"caught",2],[2022,7,3,"lbw",1],[2022,7,4,"bowled",1],[2022,7,4,"caught",3],[2022,4,6,"bowled",2],[2022,4,6,"caught",1],[2022,4,6,"lbw",1],[2022,4,6,"run out",1],[2022,4,6,"stumped",1],[2022,4,7,"caught",4],[2022,4,7,"lbw",2],[2022,4,7,"stumped",1],[2022,3,1,"bowled",2],[2022,3,1,"caught",1],[2022,3,3,"caught",4],[2022,3,3,"run out",1],[2022,3,1,"bowled",4],[2022,3,1,"caught",3],[2022,3,1,"caught and bowled",1],[2022,3,1,"lbw",1],[2022,3,1,"run out",1],[2022,3,2,"caught",3],[2022,3,2,"caught and bowled",1],[2022,3,2,"run out",1],[2022,4,3,"caught",2],[2022,4,7,"bowled",1],[2022,4,7,"caught",6],[2022,4,7,"caught and bowled",1],[2023,3,1,"caught",3],[2023,3,1,"lbw",1],[2023,3,6,"caught",2],[2023,7,4,"caught",1],[2023,7,6,"bowled",2],[2023,7,6,"caught",6],[2023,7,6,"caught and bowled",1],[2023,7,6,"lbw",1],[2023,5,5,"bowled",1],[2023,5,5,"caught",2],[2023,5,8,"caught",2],[2023,5,8,"lbw",1],[2023,7,4,"caught",2],[2023,7,4,"stumped",1],[2023,7,5,"caught",3],[2023,3,1,"bowled",1],[2023,3,1,"caught",1],[2023,3,5,"bowled",1],[2023,3,5,"caught",6],[2023,3,5,"lbw",2],[2023,3,5,"run out",1],[2023,7,2,"caught",1],[2023,7,2,"lbw",2],[2023,7,2,"stumped",1],[2023,7,4,"caught",1],[2023,7,4,"lbw",1],[2023,4,2,"caught",3],[2023,4,7,"bowled",1],[2023,4,7,"caught",6],[2023,4,6,"bowled",1],[2023,4,6,"caught",6],[2023,4,6,"run out",1],[2023,4,6,"stumped",1],[2023,4,7,"bowled",3],[2023,4,7,"caught",5],[2023,1,2,"bowled",3],[2023,1,2,"caught",4],[2023,1,6,"bowled",3],[2023,1,6,"caught",3],[2023,1,6,"lbw",1],[2023,4,3,"bowled",1],[2023,4,3,"caught",1],[2023,4,3,"lbw",1],[2023,4,3,"run out",1],[2023,4,7,"bowled",3],[2023,4,7,"caught",7],[2024,2,3,"caught",5],[2024,2,3,"lbw",1],[2024,2,8,"bowled",2],[2024,3,1,"bowled",1],[2024,3,1,"caught",3],[2024,3,1,"lbw",2],[2024,3,6,"bowled",1],[2024,3,6,"caught",4],[2024,3,6,"run out",1],[2024,4,6,"caught",3],[2024,4,7,"caught",9],[2024,4,7,"run out",1],[2024,1,2,"bowled",2],[2024,1,2,"caught",4],[2024,1,8,"bowled",2],[2024,1,8,"caught",3],[2024,1,8,"caught and bowled",1],[2024,1,8,"lbw",1],[2024,1,8,"run out",1],[2024,1,8,"stumped",1],[2024,4,2,"bowled",1],[2024,4,2,"caught",1],[2024,4,7,"bowled",2],[2024,4,7,"caught",3],[2024,4,7,"lbw",1],[2024,7,4,"caught",6],[2024,7,4,"lbw",1],[2024,7,4,"stumped",1],[2024,7,6,"bowled",1],[2024,7,6,"caught",6],[2024,7,6,"lbw",2],[2024,7,6,"stumped",1],[2024,2,3,"caught",1],[2024,2,6,"bowled",1],[2024,2,6,"caught",1],[2024,2,6,"stumped",1],[2024,2,3,"caught",8],[2024,2,3,"caught and bowled",1],[2024,2,3,"stumped",1],[2024,2,5,"stumped",1],[2024,3,1,"caught",3],[2024,3,1,"run out",2],[2024,3,1,"stumped",1],[2024,3,5,"caught",6],[2024,3,5,"lbw",1],[2024,3,5,"stumped",2],[2024,5,6,"bowled",2],[2024,5,6,"caught",2],[2024,5,8,"bowled",1],[2024,5,8,"caught",5],[2024,5,8,"lbw",1],[2024,5,8,"stumped",1],[2024,7,1,"bowled",1],[2024,7,1,"caught",1],[2024,7,4,"stumped",1]]};
+
+const teamMap = Object.fromEntries(DATA.teams.map(t => [t.team_id, t]));
+const playerMap = Object.fromEntries(DATA.players.map(p => [p.player_id, p]));
+const venueMap = Object.fromEntries(DATA.venues.map(v => [v.venue_id, v]));
+
+let batSortKey = 'runs', batSortDir = -1;
+let bowlSortKey = 'wkts', bowlSortDir = -1;
+let cachedBatters = [], cachedBowlers = [];
+
+const tt = document.getElementById('tooltip');
+function showTip(e, html) {
+  tt.innerHTML = html;
+  tt.style.opacity = 1;
+  tt.style.left = Math.min(window.innerWidth - 250, e.clientX + 14) + 'px';
+  tt.style.top = Math.max(10, e.clientY - 12) + 'px';
+}
+function hideTip() { tt.style.opacity = 0; }
+
+// Populate filters
+const fSeason = document.getElementById('fSeason');
+DATA.seasons.forEach(s => fSeason.innerHTML += `<option value="${s.season_id}">${s.season_name} (${s.total_matches}M)</option>`);
+const fTeam = document.getElementById('fTeam');
+DATA.teams.forEach(t => fTeam.innerHTML += `<option value="${t.team_id}">${t.team_short_name} — ${t.team_name}</option>`);
+const fVenue = document.getElementById('fVenue');
+DATA.venues.forEach(v => fVenue.innerHTML += `<option value="${v.venue_id}">${v.venue_name} (${v.city})</option>`);
+
+// Tabs
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-' + btn.dataset.page).classList.add('active');
+  });
+});
+
+// Theme toggle
+const themeBtn = document.getElementById('themeBtn');
+themeBtn.addEventListener('click', () => {
+  document.body.classList.toggle('dark');
+  themeBtn.textContent = document.body.classList.contains('dark') ? 'Light Mode' : 'Dark Mode';
+  renderAll();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  fSeason.value = 'ALL'; fTeam.value = 'ALL'; fVenue.value = 'ALL';
+  document.getElementById('batSearch').value = '';
+  document.getElementById('bowlSearch').value = '';
+  renderAll();
+});
+
+[fSeason, fTeam, fVenue].forEach(el => el.addEventListener('change', renderAll));
+document.getElementById('batSearch').addEventListener('input', renderBatTable);
+document.getElementById('bowlSearch').addEventListener('input', renderBowlTable);
+
+document.querySelectorAll('#batTable th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const k = th.dataset.sort;
+    if (batSortKey === k) batSortDir *= -1; else { batSortKey = k; batSortDir = (k === 'name' || k === 'team') ? 1 : -1; }
+    renderBatTable();
+  });
+});
+document.querySelectorAll('#bowlTable th[data-bsort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const k = th.dataset.bsort;
+    if (bowlSortKey === k) bowlSortDir *= -1; else { bowlSortKey = k; bowlSortDir = (k === 'name' || k === 'team' || k === 'econ' || k === 'avg') ? 1 : -1; }
+    renderBowlTable();
+  });
+});
+
+function getFilters() {
+  return {
+    s: fSeason.value === 'ALL' ? null : +fSeason.value,
+    t: fTeam.value === 'ALL' ? null : +fTeam.value,
+    v: fVenue.value === 'ALL' ? null : +fVenue.value,
+  };
+}
+
+function renderAll() {
+  const {s, t, v} = getFilters();
+
+  // Filter match-team totals
+  const mt = DATA.mt.filter(r => (!s || r[1] === s) && (!v || r[2] === v) && (!t || r[3] === t));
+  const matchSet = new Set(mt.map(r => r[0]));
+  const totalRuns = mt.reduce((a, r) => a + r[4], 0);
+  const totalWkts = mt.reduce((a, r) => a + r[7], 0);
+  const legalBalls = mt.reduce((a, r) => a + r[8], 0);
+  const totalFours = mt.reduce((a, r) => a + r[9], 0);
+  const totalSixes = mt.reduce((a, r) => a + r[10], 0);
+  const runRate = legalBalls > 0 ? (totalRuns / (legalBalls / 6)) : 0;
+
+  // Aggregate Batters
+  const batRows = DATA.bat.filter(r => (!s || r[1] === s) && (!v || r[2] === v) && (!t || r[3] === t));
+  const bMap = new Map();
+  batRows.forEach(r => {
+    const pid = r[4];
+    if (!bMap.has(pid)) {
+      const p = playerMap[pid] || {player_name: 'Unknown', primary_team_id: r[3]};
+      bMap.set(pid, {
+        id: pid, name: p.player_name, team: (teamMap[p.primary_team_id] || {}).team_short_name || '-',
+        matches: new Set(), runs: 0, balls: 0, fours: 0, sixes: 0, outs: 0, hs: 0, f50: 0, f100: 0
+      });
+    }
+    const o = bMap.get(pid);
+    o.matches.add(r[0]);
+    o.runs += r[5]; o.balls += r[6]; o.fours += r[7]; o.sixes += r[8]; o.outs += r[9];
+    if (r[5] > o.hs) o.hs = r[5];
+    if (r[5] >= 100) o.f100++; else if (r[5] >= 50) o.f50++;
+  });
+  cachedBatters = Array.from(bMap.values()).map(o => ({
+    ...o,
+    mat: o.matches.size,
+    avg: o.outs > 0 ? +(o.runs / o.outs).toFixed(2) : o.runs,
+    sr: o.balls > 0 ? +(o.runs / o.balls * 100).toFixed(2) : 0
+  }));
+
+  // Highest individual score
+  let hsVal = 0, hsName = '-';
+  cachedBatters.forEach(b => { if (b.hs > hsVal) { hsVal = b.hs; hsName = `${b.name} (${b.team})`; } });
+  const tot50 = cachedBatters.reduce((a, b) => a + b.f50, 0);
+  const tot100 = cachedBatters.reduce((a, b) => a + b.f100, 0);
+
+  // KPI Cards
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Total Runs</div><div class="kpi-val">${totalRuns.toLocaleString()}</div><div class="kpi-sub">Run Rate: ${runRate.toFixed(2)}</div></div>
+    <div class="kpi-card c2"><div class="kpi-label">Matches</div><div class="kpi-val">${matchSet.size}</div><div class="kpi-sub">${cachedBatters.length} Active Batters</div></div>
+    <div class="kpi-card c3"><div class="kpi-label">Total Wickets</div><div class="kpi-val">${totalWkts}</div><div class="kpi-sub">${matchSet.size ? (totalWkts/matchSet.size).toFixed(1) : '0.0'} / Match</div></div>
+    <div class="kpi-card c4"><div class="kpi-label">Highest Score</div><div class="kpi-val">${hsVal}</div><div class="kpi-sub">${hsName}</div></div>
+    <div class="kpi-card c5"><div class="kpi-label">Boundaries (4s / 6s)</div><div class="kpi-val">${(totalFours+totalSixes).toLocaleString()}</div><div class="kpi-sub">${totalFours.toLocaleString()} Fours • ${totalSixes.toLocaleString()} Sixes</div></div>
+    <div class="kpi-card c6"><div class="kpi-label">50s / 100s</div><div class="kpi-val">${tot50} / ${tot100}</div><div class="kpi-sub">Individual Milestones</div></div>
+  `;
+
+  // Top 10 Run Scorers
+  const top10 = [...cachedBatters].sort((a,b) => b.runs - a.runs || b.sr - a.sr).slice(0, 10);
+  const maxR = Math.max(1, ...top10.map(d => d.runs));
+  document.getElementById('topBattersChart').innerHTML = top10.length ? top10.map((d, i) => `
+    <div class="bar-row">
+      <div class="bar-label" title="${d.name}">${i+1}. ${d.name} <span class="badge">${d.team}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(d.runs/maxR*100).toFixed(1)}%;background:${i<3 ? '#2563eb' : '#60a5fa'}"></div></div>
+      <div class="bar-val">${d.runs} <span style="color:var(--muted);font-weight:500">(SR ${d.sr.toFixed(0)})</span></div>
+    </div>
+  `).join('') : '<div style="color:var(--muted);padding:20px">No batting records for this filter.</div>';
+
+  // Season Trend SVG
+  renderSeasonTrend(mt);
+  // Team Win %
+  renderTeams(s, t, v);
+  // Phase breakdown
+  renderPhase(s, t, v);
+  // Batting table
+  renderBatTable();
+  // Batting analytics
+  renderScatter(cachedBatters);
+  renderBoundaries(cachedBatters);
+  renderMilestones(cachedBatters);
+
+  // Aggregate Bowlers
+  const bowlRows = DATA.bowl.filter(r => (!s || r[1] === s) && (!v || r[2] === v) && (!t || r[3] === t));
+  const bwMap = new Map();
+  bowlRows.forEach(r => {
+    const pid = r[4];
+    if (!bwMap.has(pid)) {
+      const p = playerMap[pid] || {player_name: 'Unknown', primary_team_id: r[3]};
+      bwMap.set(pid, {
+        id: pid, name: p.player_name, team: (teamMap[p.primary_team_id] || {}).team_short_name || '-',
+        matches: new Set(), runs: 0, balls: 0, wkts: 0, dots: 0
+      });
+    }
+    const o = bwMap.get(pid);
+    o.matches.add(r[0]);
+    o.runs += r[5]; o.balls += r[6]; o.wkts += r[7]; o.dots += r[8];
+  });
+  cachedBowlers = Array.from(bwMap.values()).map(o => ({
+    ...o,
+    mat: o.matches.size,
+    overs: +((Math.floor(o.balls/6)) + (o.balls%6)/10).toFixed(1),
+    econ: o.balls > 0 ? +(o.runs / (o.balls / 6)).toFixed(2) : 0,
+    avg: o.wkts > 0 ? +(o.runs / o.wkts).toFixed(2) : 999
+  }));
+  renderBowlingCharts(s, t, v);
+  renderBowlTable();
+}
+
+function renderSeasonTrend(mt) {
+  const sAgg = DATA.seasons.map(se => {
+    const rows = mt.filter(r => r[1] === se.season_id);
+    return {
+      sid: se.season_id,
+      runs: rows.reduce((a, r) => a + r[4], 0),
+      wkts: rows.reduce((a, r) => a + r[7], 0)
+    };
+  });
+  const W = 520, H = 250, padL = 48, padR = 40, padT = 26, padB = 34;
+  const maxR = Math.max(100, ...sAgg.map(d => d.runs)) * 1.25;
+  const maxW = Math.max(10, ...sAgg.map(d => d.wkts)) * 1.2;
+  const cw = (W - padL - padR) / sAgg.length;
+  const isDark = document.body.classList.contains('dark');
+  const txtCol = isDark ? '#e2e8f0' : '#1e293b';
+  const gridCol = isDark ? '#334155' : '#e2e8f0';
+
+  let svg = `<svg class="svg-box" viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (H - padT - padB) * (1 - i/4);
+    svg += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="${gridCol}" stroke-dasharray="3,3"/>`;
+    svg += `<text x="${padL-6}" y="${y+4}" text-anchor="end" font-size="10" fill="${txtCol}">${Math.round(maxR*i/4)}</text>`;
+  }
+  const pts = [];
+  sAgg.forEach((d, i) => {
+    const cx = padL + cw * i + cw / 2;
+    const bh = (d.runs / maxR) * (H - padT - padB);
+    const by = H - padB - bh;
+    svg += `<rect x="${cx - 22}" y="${by}" width="44" height="${bh}" rx="4" fill="#0ea5e9" opacity="0.88"/>`;
+    if (d.runs > 0) {
+      svg += `<text x="${cx}" y="${Math.min(H-padB-8, by + bh/2 + 4)}" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">${d.runs.toLocaleString()}</text>`;
+    }
+    svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11" font-weight="600" fill="${txtCol}">IPL ${d.sid}</text>`;
+    const wy = padT + (H - padT - padB) * (1 - d.wkts / maxW);
+    pts.push([cx, wy, d.wkts]);
+  });
+  svg += `<polyline fill="none" stroke="#dc2626" stroke-width="2.6" points="${pts.map(p => p[0]+','+p[1]).join(' ')}"/>`;
+  pts.forEach(([x, y, w]) => {
+    svg += `<circle cx="${x}" cy="${y}" r="5" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>`;
+    svg += `<text x="${x}" y="${y - 9}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#dc2626">${w}w</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById('seasonTrendChart').innerHTML = svg;
+}
+
+function renderTeams(s, t, v) {
+  const fMatches = DATA.matches.filter(m => (!s || m[1] === s) && (!v || m[2] === v));
+  const stats = DATA.teams.map(tm => {
+    const played = fMatches.filter(m => m[3] === tm.team_id || m[4] === tm.team_id).length;
+    const won = fMatches.filter(m => m[5] === tm.team_id).length;
+    return { id: tm.team_id, short: tm.team_short_name, name: tm.team_name, played, won, pct: played ? +(won/played*100).toFixed(1) : 0 };
+  }).filter(x => (!t || x.id === t) && x.played > 0).sort((a,b) => b.pct - a.pct || b.won - a.won);
+
+  document.getElementById('teamChart').innerHTML = stats.length ? stats.map(d => `
+    <div class="bar-row">
+      <div class="bar-label" title="${d.name}"><strong>${d.short}</strong> <span style="color:var(--muted);font-weight:500">(${d.won}W/${d.played}M)</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${d.pct}%;background:${d.pct>=60 ? '#0f766e' : d.pct>=40 ? '#14b8a6' : '#64748b'}"></div></div>
+      <div class="bar-val">${d.pct.toFixed(1)}%</div>
+    </div>
+  `).join('') : '<div style="color:var(--muted);padding:20px">No matches in this filter.</div>';
+}
+
+function renderPhase(s, t, v) {
+  const rows = DATA.phase.filter(r => (!s || r[1] === s) && (!v || r[2] === v) && (!t || r[3] === t));
+  const names = ['Powerplay (1–6)', 'Middle Overs (7–15)', 'Death Overs (16–20)'];
+  const cols = ['#f59e0b', '#3b82f6', '#8b5cf6'];
+  const agg = [0,1,2].map(p => {
+    const sub = rows.filter(r => r[4] === p);
+    const runs = sub.reduce((a,r) => a+r[5], 0);
+    const wkts = sub.reduce((a,r) => a+r[6], 0);
+    const balls = sub.reduce((a,r) => a+r[7], 0);
+    return { name: names[p], col: cols[p], runs, wkts, rr: balls ? (runs/(balls/6)).toFixed(2) : '0.00' };
+  });
+  const maxR = Math.max(1, ...agg.map(a => a.runs));
+  document.getElementById('phaseChart').innerHTML = agg.map(a => `
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:5px;">
+        <span>${a.name}</span>
+        <span>${a.runs.toLocaleString()} runs &nbsp;•&nbsp; RR ${a.rr} &nbsp;•&nbsp; ${a.wkts} wkts</span>
+      </div>
+      <div class="bar-track" style="height:22px;"><div class="bar-fill" style="width:${(a.runs/maxR*100).toFixed(1)}%;background:${a.col}"></div></div>
+    </div>
+  `).join('');
+}
+
+function renderBatTable() {
+  const q = document.getElementById('batSearch').value.trim().toLowerCase();
+  const rows = cachedBatters
+    .filter(b => !q || b.name.toLowerCase().includes(q) || b.team.toLowerCase().includes(q))
+    .sort((a,b) => {
+      const av = a[batSortKey], bv = b[batSortKey];
+      return typeof av === 'string' ? av.localeCompare(bv) * batSortDir : (av - bv) * batSortDir;
+    });
+  document.querySelector('#batTable tbody').innerHTML = rows.map((b, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${b.name}</strong></td>
+      <td><span class="badge">${b.team}</span></td>
+      <td class="num">${b.mat}</td>
+      <td class="num"><strong>${b.runs}</strong></td>
+      <td class="num">${b.balls}</td>
+      <td class="num">${b.avg.toFixed(2)}</td>
+      <td class="num">${b.sr.toFixed(2)}</td>
+      <td class="num">${b.fours}</td>
+      <td class="num">${b.sixes}</td>
+      <td class="num">${b.hs}</td>
+      <td class="num">${b.f50}</td>
+      <td class="num">${b.f100}</td>
+    </tr>
+  `).join('');
+}
+
+function renderScatter(batters) {
+  const minRuns = batters.some(b => b.runs >= 150) ? 100 : 10;
+  const pts = batters.filter(b => b.runs >= minRuns && b.balls >= 10);
+  if (!pts.length) { document.getElementById('scatterChart').innerHTML = '<div style="color:var(--muted);padding:20px">Not enough data for scatter plot.</div>'; return; }
+  const W = 540, H = 290, pL = 46, pR = 20, pT = 18, pB = 34;
+  const maxX = Math.max(...pts.map(p => p.runs)) * 1.1;
+  const minY = Math.max(0, Math.min(...pts.map(p => p.sr)) - 15);
+  const maxY = Math.max(...pts.map(p => p.sr)) + 15;
+  const isDark = document.body.classList.contains('dark');
+  const txtCol = isDark ? '#e2e8f0' : '#1e293b';
+  const gridCol = isDark ? '#334155' : '#e2e8f0';
+
+  let svg = `<svg class="svg-box" viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 4; i++) {
+    const y = pT + (H - pT - pB) * (1 - i/4);
+    const val = minY + (maxY - minY) * i/4;
+    svg += `<line x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}" stroke="${gridCol}" stroke-dasharray="3,3"/>`;
+    svg += `<text x="${pL-6}" y="${y+4}" text-anchor="end" font-size="10" fill="${txtCol}">${Math.round(val)}</text>`;
+  }
+  pts.forEach(p => {
+    const cx = pL + (p.runs / maxX) * (W - pL - pR);
+    const cy = pT + (1 - (p.sr - minY) / (maxY - minY)) * (H - pT - pB);
+    const r = Math.max(5, Math.min(16, 4 + Math.sqrt(p.sixes) * 1.6));
+    const col = p.sr >= 200 ? '#dc2626' : p.sr >= 170 ? '#2563eb' : '#10b981';
+    const info = `<strong>${p.name} (${p.team})</strong><br>Runs: ${p.runs} | SR: ${p.sr}<br>Avg: ${p.avg} | 6s: ${p.sixes} | HS: ${p.hs}`;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" fill-opacity="0.78" stroke="#fff" stroke-width="1.2"
+      style="cursor:pointer" onmousemove="showTip(event, '${info.replace(/'/g,"\\'")}')" onmouseleave="hideTip()"/>`;
+  });
+  svg += `<text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="11" font-weight="600" fill="${txtCol}">Total Runs</text>`;
+  svg += `</svg>`;
+  document.getElementById('scatterChart').innerHTML = svg;
+}
+
+function renderBoundaries(batters) {
+  const top = [...batters].sort((a,b) => (b.fours+b.sixes) - (a.fours+a.sixes)).slice(0, 10);
+  const maxB = Math.max(1, ...top.map(d => d.fours + d.sixes));
+  document.getElementById('boundaryChart').innerHTML = top.map((d, i) => {
+    const w4 = (d.fours / maxB * 100).toFixed(1);
+    const w6 = (d.sixes / maxB * 100).toFixed(1);
+    return `
+    <div class="bar-row">
+      <div class="bar-label">${i+1}. ${d.name} (${d.team})</div>
+      <div class="bar-track" style="display:flex;">
+        <div style="width:${w4}%;background:#2563eb;height:100%;" title="Fours: ${d.fours}"></div>
+        <div style="width:${w6}%;background:#f59e0b;height:100%;" title="Sixes: ${d.sixes}"></div>
+      </div>
+      <div class="bar-val">${d.fours}×4 / ${d.sixes}×6</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMilestones(batters) {
+  const top = batters.filter(b => (b.f50 + b.f100) > 0).sort((a,b) => (b.f100*2 + b.f50) - (a.f100*2 + a.f50) || b.runs - a.runs).slice(0, 10);
+  const maxM = Math.max(1, ...top.map(d => d.f50 + d.f100));
+  document.getElementById('milestoneChart').innerHTML = top.length ? top.map((d, i) => `
+    <div class="bar-row">
+      <div class="bar-label">${i+1}. ${d.name} (${d.team})</div>
+      <div class="bar-track" style="display:flex;">
+        <div style="width:${(d.f100/maxM*100).toFixed(1)}%;background:#7c3aed;height:100%;"></div>
+        <div style="width:${(d.f50/maxM*100).toFixed(1)}%;background:#0ea5e9;height:100%;"></div>
+      </div>
+      <div class="bar-val">${d.f100}×100s | ${d.f50}×50s</div>
+    </div>
+  `).join('') : '<div style="color:var(--muted);padding:12px">No 50s/100s in this filter.</div>';
+}
+
+function renderBowlingCharts(s, t, v) {
+  const topW = [...cachedBowlers].sort((a,b) => b.wkts - a.wkts || a.econ - b.econ).slice(0, 10);
+  const maxW = Math.max(1, ...topW.map(d => d.wkts));
+  document.getElementById('topBowlersChart').innerHTML = topW.map((d, i) => `
+    <div class="bar-row" style="grid-template-columns:135px 1fr 86px;">
+      <div class="bar-label">${i+1}. ${d.name} (${d.team})</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(d.wkts/maxW*100).toFixed(1)}%;background:${i<3?'#dc2626':'#f87171'}"></div></div>
+      <div class="bar-val">${d.wkts}w (${d.econ})</div>
+    </div>
+  `).join('');
+
+  const topE = cachedBowlers.filter(b => b.balls >= 12).sort((a,b) => a.econ - b.econ || b.wkts - a.wkts).slice(0, 10);
+  const maxE = Math.max(1, ...topE.map(d => d.econ));
+  document.getElementById('econBowlersChart').innerHTML = topE.map((d, i) => `
+    <div class="bar-row" style="grid-template-columns:135px 1fr 82px;">
+      <div class="bar-label">${i+1}. ${d.name} (${d.team})</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(d.econ/maxE*100).toFixed(1)}%;background:#0f766e"></div></div>
+      <div class="bar-val">${d.econ.toFixed(2)} (${d.wkts}w)</div>
+    </div>
+  `).join('');
+
+  // Dismissals
+  const dRows = DATA.dism.filter(r => (!s || r[0] === s) && (!v || r[1] === v) && (!t || r[2] === t));
+  const dMap = {};
+  dRows.forEach(r => { dMap[r[3]] = (dMap[r[3]] || 0) + r[4]; });
+  const entries = Object.entries(dMap).sort((a,b) => b[1] - a[1]);
+  const tot = entries.reduce((a,e) => a + e[1], 0);
+  const cols = ['#2563eb', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'];
+  document.getElementById('dismissalChart').innerHTML = entries.length ? entries.map(([k, val], i) => `
+    <div style="margin-bottom:9px;">
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:3px;">
+        <span style="text-transform:capitalize;">${k === 'lbw' ? 'LBW' : k}</span>
+        <span>${val} (${(val/tot*100).toFixed(1)}%)</span>
+      </div>
+      <div class="bar-track" style="height:14px;"><div class="bar-fill" style="width:${(val/tot*100).toFixed(1)}%;background:${cols[i%cols.length]}"></div></div>
+    </div>
+  `).join('') : '<div style="color:var(--muted)">No dismissals.</div>';
+}
+
+function renderBowlTable() {
+  const q = document.getElementById('bowlSearch').value.trim().toLowerCase();
+  const rows = cachedBowlers
+    .filter(b => !q || b.name.toLowerCase().includes(q) || b.team.toLowerCase().includes(q))
+    .sort((a,b) => {
+      const av = a[bowlSortKey], bv = b[bowlSortKey];
+      return typeof av === 'string' ? av.localeCompare(bv) * bowlSortDir : (av - bv) * bowlSortDir;
+    });
+  document.querySelector('#bowlTable tbody').innerHTML = rows.map((b, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${b.name}</strong></td>
+      <td><span class="badge">${b.team}</span></td>
+      <td class="num">${b.mat}</td>
+      <td class="num">${b.overs.toFixed(1)}</td>
+      <td class="num">${b.runs}</td>
+      <td class="num"><strong>${b.wkts}</strong></td>
+      <td class="num">${b.econ.toFixed(2)}</td>
+      <td class="num">${b.wkts > 0 ? b.avg.toFixed(2) : '-'}</td>
+      <td class="num">${b.dots}</td>
+    </tr>
+  `).join('');
+}
+
+// Player Comparison Setup
+const allBatAgg = (() => {
+  const m = new Map();
+  DATA.bat.forEach(r => {
+    const pid = r[4];
+    if (!m.has(pid)) {
+      const p = playerMap[pid] || {player_name:'Unknown', primary_team_id: r[3]};
+      m.set(pid, { id: pid, name: p.player_name, team: (teamMap[p.primary_team_id]||{}).team_short_name||'-',
+        matches: new Set(), runs:0, balls:0, fours:0, sixes:0, outs:0, hs:0, f50:0, f100:0, byS: {} });
+    }
+    const o = m.get(pid);
+    o.matches.add(r[0]);
+    o.runs += r[5]; o.balls += r[6]; o.fours += r[7]; o.sixes += r[8]; o.outs += r[9];
+    if (r[5] > o.hs) o.hs = r[5];
+    if (r[5] >= 100) o.f100++; else if (r[5] >= 50) o.f50++;
+    o.byS[r[1]] = (o.byS[r[1]] || 0) + r[5];
+  });
+  return Array.from(m.values()).map(o => ({
+    ...o, mat: o.matches.size,
+    avg: o.outs ? +(o.runs/o.outs).toFixed(2) : o.runs,
+    sr: o.balls ? +(o.runs/o.balls*100).toFixed(2) : 0
+  })).sort((a,b) => b.runs - a.runs);
+})();
+
+const cmpA = document.getElementById('cmpA');
+const cmpB = document.getElementById('cmpB');
+allBatAgg.forEach(p => {
+  const opt = `<option value="${p.id}">${p.name} (${p.team}) — ${p.runs} runs</option>`;
+  cmpA.innerHTML += opt; cmpB.innerHTML += opt;
+});
+if (allBatAgg.length >= 3) { cmpA.value = allBatAgg[0].id; cmpB.value = allBatAgg[2].id; }
+
+function renderCompare() {
+  const a = allBatAgg.find(p => p.id === +cmpA.value) || allBatAgg[0];
+  const b = allBatAgg.find(p => p.id === +cmpB.value) || allBatAgg[1];
+  const metrics = [
+    ['Total Runs', a.runs, b.runs],
+    ['Matches', a.mat, b.mat],
+    ['Batting Avg', a.avg, b.avg],
+    ['Strike Rate', a.sr, b.sr],
+    ['Highest Score', a.hs, b.hs],
+    ['Fours', a.fours, b.fours],
+    ['Sixes', a.sixes, b.sixes],
+    ['50s + 100s', a.f50 + a.f100, b.f50 + b.f100]
+  ];
+  document.getElementById('cmpBars').innerHTML = metrics.map(([lbl, va, vb]) => {
+    const mx = Math.max(1, va, vb);
+    return `
+    <div class="cmp-row">
+      <div class="num" style="font-weight:700;color:#2563eb;">${va}</div>
+      <div class="cmp-track-l"><div style="width:${(va/mx*100).toFixed(1)}%;background:#2563eb;height:100%;border-radius:4px;"></div></div>
+      <div class="cmp-metric">${lbl}</div>
+      <div class="cmp-track-r"><div style="width:${(vb/mx*100).toFixed(1)}%;background:#0f766e;height:100%;border-radius:4px;"></div></div>
+      <div style="font-weight:700;color:#0f766e;">${vb}</div>
+    </div>`;
+  }).join('');
+
+  // Season line comparison SVG
+  const seasons = DATA.seasons.map(s => s.season_id);
+  const valsA = seasons.map(s => a.byS[s] || 0);
+  const valsB = seasons.map(s => b.byS[s] || 0);
+  const maxV = Math.max(50, ...valsA, ...valsB) * 1.18;
+  const W = 760, H = 230, pL = 48, pR = 28, pT = 24, pB = 34;
+  const cw = (W - pL - pR) / (seasons.length - 1 || 1);
+  const isDark = document.body.classList.contains('dark');
+  const txtCol = isDark ? '#e2e8f0' : '#1e293b';
+  const gridCol = isDark ? '#334155' : '#e2e8f0';
+
+  let svg = `<svg class="svg-box" viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 4; i++) {
+    const y = pT + (H - pT - pB) * (1 - i/4);
+    svg += `<line x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}" stroke="${gridCol}" stroke-dasharray="3,3"/>`;
+    svg += `<text x="${pL-8}" y="${y+4}" text-anchor="end" font-size="10.5" fill="${txtCol}">${Math.round(maxV*i/4)}</text>`;
+  }
+  const ptsA = seasons.map((s, i) => [pL + cw * i, pT + (H - pT - pB) * (1 - valsA[i]/maxV), valsA[i]]);
+  const ptsB = seasons.map((s, i) => [pL + cw * i, pT + (H - pT - pB) * (1 - valsB[i]/maxV), valsB[i]]);
+  svg += `<polyline fill="none" stroke="#2563eb" stroke-width="3" points="${ptsA.map(p=>p[0]+','+p[1]).join(' ')}"/>`;
+  svg += `<polyline fill="none" stroke="#0f766e" stroke-width="3" points="${ptsB.map(p=>p[0]+','+p[1]).join(' ')}"/>`;
+  seasons.forEach((s, i) => {
+    const x = pL + cw * i;
+    svg += `<text x="${x}" y="${H-10}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${txtCol}">IPL ${s}</text>`;
+    svg += `<circle cx="${ptsA[i][0]}" cy="${ptsA[i][1]}" r="5" fill="#2563eb" stroke="#fff" stroke-width="1.5"/>`;
+    svg += `<text x="${ptsA[i][0]}" y="${ptsA[i][1]-9}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563eb">${ptsA[i][2]}</text>`;
+    svg += `<circle cx="${ptsB[i][0]}" cy="${ptsB[i][1]}" r="5" fill="#0f766e" stroke="#fff" stroke-width="1.5"/>`;
+    svg += `<text x="${ptsB[i][0]}" y="${ptsB[i][1]+16}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">${ptsB[i][2]}</text>`;
+  });
+  svg += `<rect x="${W-230}" y="4" width="12" height="12" rx="2" fill="#2563eb"/><text x="${W-212}" y="14" font-size="11.5" font-weight="700" fill="${txtCol}">${a.name}</text>`;
+  svg += `<rect x="${W-115}" y="4" width="12" height="12" rx="2" fill="#0f766e"/><text x="${W-97}" y="14" font-size="11.5" font-weight="700" fill="${txtCol}">${b.name}</text>`;
+  svg += `</svg>`;
+  document.getElementById('cmpSeasonChart').innerHTML = svg;
+}
+
+cmpA.addEventListener('change', renderCompare);
+cmpB.addEventListener('change', renderCompare);
+
+renderAll();
+renderCompare();
+</script>
+</body>
+</html>
